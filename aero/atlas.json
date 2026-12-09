@@ -1,0 +1,227 @@
+{
+ "tiles": [
+  "imac_g3",
+  "ipod_classic",
+  "nokia_3310",
+  "razr_pink",
+  "w810i",
+  "tamagotchi",
+  "gameboy",
+  "gba_sp",
+  "ds_lite_mario",
+  "psp",
+  "nes",
+  "ipaq_wm2003",
+  "cd_rainbow",
+  "floppy",
+  "brick_game",
+  "supertux",
+  "clownfish",
+  "hills_batanes"
+ ],
+ "plain": [
+  true,
+  true,
+  false,
+  false,
+  false,
+  false,
+  true,
+  true,
+  false,
+  true,
+  true,
+  false,
+  true,
+  true,
+  true,
+  false,
+  false,
+  false
+ ],
+ "goldfish": 24,
+ "credits": [
+  {
+   "file": "imac_g3.png",
+   "title": "IMac G3 Bondi Blue, three-quarters view.png",
+   "author": "Alterations by David Fuchs; original by Rama, licensed CC-by",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:IMac_G3_Bondi_Blue,_three-quarters_view.png"
+  },
+  {
+   "file": "ipod_menu.jpg",
+   "title": "IPod classic 2nd generation main menu.jpg",
+   "author": "Kyreb",
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:IPod_classic_2nd_generation_main_menu.jpg"
+  },
+  {
+   "file": "ipod_classic.jpg",
+   "title": "Ipod-classic-6th-gen.jpg",
+   "author": "Evan-Amos",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Ipod-classic-6th-gen.jpg"
+  },
+  {
+   "file": "nokia_3310.jpg",
+   "title": "Nokia 3310 blue.jpg",
+   "author": "Michael Brandtner",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Nokia_3310_blue.jpg"
+  },
+  {
+   "file": "razr_pink.jpg",
+   "title": "Motorola RAZR V3 (Pink) - Front (Closed).jpg",
+   "author": "Beamish4",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Motorola_RAZR_V3_(Pink)_-_Front_(Closed).jpg"
+  },
+  {
+   "file": "w810i.jpg",
+   "title": "Sony Ericsson W810i (Fusion White) - Front.jpg",
+   "author": "Beamish4",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Sony_Ericsson_W810i_(Fusion_White)_-_Front.jpg"
+  },
+  {
+   "file": "tamagotchi.png",
+   "title": "Various Tamagotchi virtual pet devices.png",
+   "author": "Dex Vintage",
+   "license": "CC BY 3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Various_Tamagotchi_virtual_pet_devices.png"
+  },
+  {
+   "file": "gameboy.jpg",
+   "title": "Game-Boy-Original.jpg",
+   "author": "Evan-Amos",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Game-Boy-Original.jpg"
+  },
+  {
+   "file": "gba_sp.jpg",
+   "title": "Game-Boy-Advance-SP-Mk1-Blue.jpg",
+   "author": "Evan-Amos",
+   "license": "CC BY-SA 3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Game-Boy-Advance-SP-Mk1-Blue.jpg"
+  },
+  {
+   "file": "ds_lite_mario.jpg",
+   "title": "Nintendo DS Lite Mario Edition 20081204.jpg",
+   "author": "Vicsoldier",
+   "license": "CC BY 3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Nintendo_DS_Lite_Mario_Edition_20081204.jpg"
+  },
+  {
+   "file": "psp.jpg",
+   "title": "PSP-2000.jpg",
+   "author": "Evan-Amos",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:PSP-2000.jpg"
+  },
+  {
+   "file": "nes.jpg",
+   "title": "Nintendo-Entertainment-System-NES-Console-FL.jpg",
+   "author": "Evan-Amos",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Nintendo-Entertainment-System-NES-Console-FL.jpg"
+  },
+  {
+   "file": "ipaq_wm2003.jpg",
+   "title": "HP iPAQ hx2110 Windows Mobile 2003-based - first startup.jpg",
+   "author": "Yuri Litvinenko",
+   "license": "CC BY 2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:HP_iPAQ_hx2110_Windows_Mobile_2003-based_-_first_startup.jpg"
+  },
+  {
+   "file": "cd_rainbow.jpg",
+   "title": "Rainbow on CD-ROM.jpg",
+   "author": "Yann Droneaud from Paris, France",
+   "license": "CC BY-SA 2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Rainbow_on_CD-ROM.jpg"
+  },
+  {
+   "file": "floppy.jpg",
+   "title": "Package of ten 3.5-inch floppy disks (2HD) from Sony.jpg",
+   "author": "User:Iswoar",
+   "license": "CC BY 3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Package_of_ten_3.5-inch_floppy_disks_(2HD)_from_Sony.jpg"
+  },
+  {
+   "file": "brick_game.jpg",
+   "title": "Videoconsola LCD Tetris Brick Game 9999 en 1.jpg",
+   "author": "Emilio J. Rodríguez Posada",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Videoconsola_LCD_Tetris_Brick_Game_9999_en_1.jpg"
+  },
+  {
+   "file": "gnometris.png",
+   "title": "GNOME Games Gnometris.png",
+   "author": "Mintz l",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:GNOME_Games_Gnometris.png"
+  },
+  {
+   "file": "supertux.png",
+   "title": "SuperTux 0.5.1 screenshot (main page).png",
+   "author": "SuperTux Development Team",
+   "license": "GPL",
+   "source": "https://commons.wikimedia.org/wiki/File:SuperTux_0.5.1_screenshot_(main_page).png"
+  },
+  {
+   "file": "under_construction.gif",
+   "title": "Under construction animated.gif",
+   "author": "Alexis Jazz",
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Under_construction_animated.gif"
+  },
+  {
+   "file": "goldfish.jpg",
+   "title": "Carassius auratus auratus (goldfish) 1.jpg",
+   "author": "James St. John",
+   "license": "CC BY 2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Carassius_auratus_auratus_(goldfish)_1.jpg"
+  },
+  {
+   "file": "clownfish.jpg",
+   "title": "Amphiprion ocellaris (Clown anemonefish) by Nick Hobgood.jpg",
+   "author": "Nick Hobgood",
+   "license": "CC BY-SA 3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Amphiprion_ocellaris_(Clown_anemonefish)_by_Nick_Hobgood.jpg"
+  },
+  {
+   "file": "morpho.jpg",
+   "title": "Common blue morpho (Morpho helenor helenor).jpg",
+   "author": "Charles J. Sharp",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Common_blue_morpho_(Morpho_helenor_helenor).jpg"
+  },
+  {
+   "file": "splash.jpg",
+   "title": "Splish Splash (4083880303).jpg",
+   "author": "LASZLO ILYES from Cleveland, Ohio, USA",
+   "license": "CC BY 2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Splish_Splash_(4083880303).jpg"
+  },
+  {
+   "file": "hills_batanes.jpg",
+   "title": "Vayang Rolling Hills, Batanes, Philippines.jpg",
+   "author": "Johnkevinreglos",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Vayang_Rolling_Hills,_Batanes,_Philippines.jpg"
+  },
+  {
+   "file": "hills_nps.jpg",
+   "title": "Green rolling hills are accompanied by tall trees and a blue sky in the background. (8462d90c-90a0-4138-a3ba-b3aa237e468a).JPG",
+   "author": "NPS Photo",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Green_rolling_hills_are_accompanied_by_tall_trees_and_a_blue_sky_in_the_background._(8462d90c-90a0-4138-a3ba-b3aa237e468a).JPG"
+  },
+  {
+   "file": "soap_bubble.jpg",
+   "title": "Soap Bubble - foliage background - iridescent colours - Traquair 040801.jpg",
+   "author": "",
+   "license": "CC BY-SA 3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Soap_Bubble_-_foliage_background_-_iridescent_colours_-_Traquair_040801.jpg"
+  }
+ ]
+}

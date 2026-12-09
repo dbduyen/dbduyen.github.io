@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>future in the past</title>
+<link rel="stylesheet" href="gallery.css">
+</head>
+<body>
+<div id="site">
+
+  <div id="head">
+    <div class="logo">future in the past</div>
+    <div class="tag">made in touchdesigner, mostly about the 2000s and the stuff i grew up with. now they run in your browser.</div>
+  </div>
+
+  <div id="body">
+    <div id="side">
+      <div class="box">
+        <div class="box-t">menu</div>
+        <a class="btn" href="#pieces">toys</a>
+        <a class="btn" href="#how">how to play</a>
+        <a class="btn" href="#about">about</a>
+        <a class="btn" href="#credits">credits</a>
+      </div>
+      <div class="box">
+        <div class="box-t">play</div>
+        <div id="side-list"></div>
+      </div>
+      <div class="box">
+        <div class="box-t">you need</div>
+        <ul class="need">
+          <li><span class="dot"></span>a webcam</li>
+          <li><span class="dot"></span>chrome, edge or safari</li>
+          <li><span class="dot"></span>some light on your face</li>
+          <li><span class="dot"></span>room to move your arms</li>
+        </ul>
+      </div>
+      <div class="box counter-box">
+        <div class="box-t">visits</div>
+        <div class="counter" id="counter">000000</div>
+        <div class="small">how many times you came back (this computer only)</div>
+      </div>
+    </div>
+
+    <div id="main">
+      <div class="panel" id="pieces">
+        <div class="panel-t">:: toys ::</div>
+        <div class="panel-b">
+          <p class="lead">pick one, press <b>start camera</b>, say yes when the browser asks. that's it.</p>
+          <div id="grid"></div>
+        </div>
+      </div>
+
+      <div class="panel" id="how">
+        <div class="panel-t">:: how to play ::</div>
+        <div class="panel-b">
+          <ol>
+            <li>click a toy. a small window tells you what your hands (or face) do.</li>
+            <li>press <b>start camera</b> and allow the camera.</li>
+            <li>step back a little so your hands fit in the picture. light from the front works best.</li>
+            <li><b>all pieces</b> (top left) brings you back here, <b>full screen</b> makes it big.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="panel" id="about">
+        <div class="panel-t">:: about ::</div>
+        <div class="panel-b">
+          <p>every toy here was made in touchdesigner first, then rebuilt for the web with the same shaders.</p>
+          <p>your hands, face and body are tracked by google's mediapipe, inside your own browser. the camera picture
+          is not sent or saved anywhere.</p>
+          <p>non-commercial project. free to play.</p>
+        </div>
+      </div>
+
+      <div class="panel" id="credits">
+        <div class="panel-t">:: credits ::</div>
+        <div class="panel-b small">
+          <p>Hand, face and body tracking: MediaPipe Tasks Vision 0.10.21 (Apache License 2.0, full text in lib/mediapipe/LICENSE), taken from the MediaPipe
+          TouchDesigner plugin by Torin Blankensmith (MIT License).</p>
+          <p>Falling cherry petals: cut from the photo "Cherry petals caught in a spider web" by KimonBerlin (Wikimedia Commons),
+          CC BY-SA 2.0; the cut petals (img/petals.png) are shared under the same licence.</p>
+          <p>Creative Commons licences named in the credits: creativecommons.org/licenses/by/2.0, by/3.0, by/4.0,
+          by-sa/2.0, by-sa/3.0, by-sa/4.0.</p>
+          <p>each toy lists the pictures, models and sounds it uses on its own start window.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="foot">
+    <div class="badges">
+      <span class="b88 b-a">WebGL<b>2</b></span>
+      <span class="b88 b-b">Media<b>Pipe</b></span>
+      <span class="b88 b-c">made with<b>TouchDesigner</b></span>
+      <span class="b88 b-d">no cookies<b>no tracking</b></span>
+      <span class="b88 b-e">webcam<b>required</b></span>
+    </div>
+    <div class="small">last updated <span id="updated">9 december 2026</span>. best viewed with a webcam and the lights on.</div>
+  </div>
+
+</div>
+<script src="gallery.js"></script>
+<script src="petals.js"></script>
+</body>
+</html>
