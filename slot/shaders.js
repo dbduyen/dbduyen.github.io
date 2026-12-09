@@ -235,7 +235,7 @@ vec4 banner(vec4 dst, vec2 p, float m, float jack, float show, float t)
     float pop = show < 0.25 ? 1.0 + 0.25 * sin(show / 0.25 * 3.14159) : 1.0;
     float h = 86.0 * uLook.w * pop;
     vec2 c = vec2(CAMR.x + CAMR.z * 0.5, CAMR.y + CAMR.w - 58.0);
-    vec2 tx = plateText(p, c, h, 2.0);           // only JACKPOT; the vibe words are gone (her choice)
+    vec2 tx = plateText(p, c, h, 2.0);           // only JACKPOT on the plate
     vec3 col = GOLD;
     float fade = smoothstep(0.0, 0.12, show) * (1.0 - smoothstep(2.6, 3.2, show));
     vec3 c2 = mix(dst.rgb, vec3(1.0), tx.y * 0.85 * fade);          // white halo
@@ -255,7 +255,7 @@ vec2 camToScreen(vec2 cuv) { return CAMR.xy + ((cuv - 0.5) / camScale() + 0.5) *
 
 vec4 eyes(vec4 dst, vec2 p, vec3 acc, float flash, float t)
 {
-    // one eye only: the one on the LEFT of the picture (your choice), thin 1 px corner marks and a dot on the iris
+    // one eye only: the one on the LEFT of the picture, thin 1 px corner marks and a dot on the iris
     vec4 e0 = D(0, 2), e1 = D(1, 2);
     bool first = camToScreen(e0.xy).x <= camToScreen(e1.xy).x;
     vec4 ed = first ? e0 : e1;
