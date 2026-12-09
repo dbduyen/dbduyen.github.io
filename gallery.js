@@ -4,6 +4,7 @@ const PIECES = [
   { dir: 'watergame', name: 'water ring toss', one: 'the handheld water ring toss toy, on your hands. pinch to press the buttons and land the rings on the pegs.', uses: 'hands', ready: true },
   { dir: 'slot', name: 'blink slot machine', one: 'blink to spin. the whole machine turns soda pop or cyber zen.', uses: 'face', ready: true },
   { dir: 'robot', name: 'cybercore robot', one: 'liquid chrome hands, silver headphones and a robot heart beating between your hands.', uses: 'hands + face + body', ready: true },
+  { dir: 'wings', name: 'fallen angel', one: 'turn your back to the camera and angel wings grow out of you. they keep beating and shed a feather now and then.', uses: 'hands + face + body', ready: true },
   { dir: 'dandelion', name: 'dandelion horses', one: 'pick a dandelion, blow on it. the seeds fly off and gallop away as a horse made of letters.', uses: 'hands + face + mic', ready: true },
   { dir: 'bamboo_curtain', name: 'bamboo curtain', one: 'a painted bead curtain in front of you. sweep it aside, grab a bunch, let it swing back.', uses: 'hands', ready: true },
   { dir: 'ascii_hands', name: 'ascii letter cloud', one: 'you, drawn in characters, with truyện kiều scrolling through. your fingers blow the letters away like dust.', uses: 'hands', ready: true },
