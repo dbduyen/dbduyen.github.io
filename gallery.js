@@ -8,7 +8,7 @@ const PIECES = [
   { dir: 'dandelion', name: 'dandelion horses', one: 'pick a dandelion, blow on it. the seeds fly off and gallop away as a horse made of letters.', uses: 'hands + face + mic', ready: true },
   { dir: 'bamboo_curtain', name: 'bamboo curtain', one: 'a painted bead curtain in front of you. sweep it aside, grab a bunch, let it swing back.', uses: 'hands', ready: true },
   { dir: 'ascii_hands', name: 'ascii letter cloud', one: 'you, drawn in characters, with truyện kiều scrolling through. your fingers blow the letters away like dust.', uses: 'hands', ready: true },
-  { dir: 'snowtree', name: 'paper snow tree', one: 'pinch to lift the cup and water a paper tree. it grows needles and snow. swipe for the lights.', uses: 'hands', ready: false },
+  { dir: 'snowtree', name: 'paper snow tree', one: 'pinch to lift the cup and water a paper tree. it grows needles and snow. swipe for the lights.', uses: 'hands', ready: true },
 ];
 
 function card(p) {

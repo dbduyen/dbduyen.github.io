@@ -1,0 +1,336 @@
+{
+ "grid": 8,
+ "count": 55,
+ "flakes": [
+  {
+   "cell": 0,
+   "source": "met_351879.jpg",
+   "kind": "plate",
+   "fill": 0.6
+  },
+  {
+   "cell": 1,
+   "source": "met_351880.jpg",
+   "kind": "stellar plate",
+   "fill": 0.412
+  },
+  {
+   "cell": 2,
+   "source": "met_351881.jpg",
+   "kind": "plate",
+   "fill": 0.567
+  },
+  {
+   "cell": 3,
+   "source": "met_351882.jpg",
+   "kind": "stellar plate",
+   "fill": 0.371
+  },
+  {
+   "cell": 4,
+   "source": "met_351883.jpg",
+   "kind": "plate",
+   "fill": 0.582
+  },
+  {
+   "cell": 5,
+   "source": "met_351884.jpg",
+   "kind": "plate",
+   "fill": 0.651
+  },
+  {
+   "cell": 6,
+   "source": "met_351885.jpg",
+   "kind": "plate",
+   "fill": 0.69
+  },
+  {
+   "cell": 7,
+   "source": "met_351888.jpg",
+   "kind": "stellar plate",
+   "fill": 0.464
+  },
+  {
+   "cell": 8,
+   "source": "met_351889.jpg",
+   "kind": "dendrite",
+   "fill": 0.323
+  },
+  {
+   "cell": 9,
+   "source": "met_351890.jpg",
+   "kind": "stellar plate",
+   "fill": 0.481
+  },
+  {
+   "cell": 10,
+   "source": "met_351891.jpg",
+   "kind": "plate",
+   "fill": 0.607
+  },
+  {
+   "cell": 11,
+   "source": "met_351892.jpg",
+   "kind": "dendrite",
+   "fill": 0.323
+  },
+  {
+   "cell": 12,
+   "source": "met_351893.jpg",
+   "kind": "plate",
+   "fill": 0.635
+  },
+  {
+   "cell": 13,
+   "source": "met_351896.jpg",
+   "kind": "plate",
+   "fill": 0.641
+  },
+  {
+   "cell": 14,
+   "source": "met_351898.jpg",
+   "kind": "plate",
+   "fill": 0.851
+  },
+  {
+   "cell": 15,
+   "source": "met_351899.jpg",
+   "kind": "plate",
+   "fill": 0.514
+  },
+  {
+   "cell": 16,
+   "source": "met_351900.jpg",
+   "kind": "plate",
+   "fill": 0.672
+  },
+  {
+   "cell": 17,
+   "source": "met_351901.jpg",
+   "kind": "stellar plate",
+   "fill": 0.418
+  },
+  {
+   "cell": 18,
+   "source": "met_351902.jpg",
+   "kind": "plate",
+   "fill": 0.641
+  },
+  {
+   "cell": 19,
+   "source": "met_351903.jpg",
+   "kind": "plate",
+   "fill": 0.624
+  },
+  {
+   "cell": 20,
+   "source": "met_351904.jpg",
+   "kind": "stellar plate",
+   "fill": 0.337
+  },
+  {
+   "cell": 21,
+   "source": "met_351905.jpg",
+   "kind": "plate",
+   "fill": 0.609
+  },
+  {
+   "cell": 22,
+   "source": "met_351906.jpg",
+   "kind": "plate",
+   "fill": 0.709
+  },
+  {
+   "cell": 23,
+   "source": "met_351907.jpg",
+   "kind": "plate",
+   "fill": 0.517
+  },
+  {
+   "cell": 24,
+   "source": "met_351908.jpg",
+   "kind": "stellar plate",
+   "fill": 0.404
+  },
+  {
+   "cell": 25,
+   "source": "met_351909.jpg",
+   "kind": "dendrite",
+   "fill": 0.203
+  },
+  {
+   "cell": 26,
+   "source": "met_351911.jpg",
+   "kind": "stellar plate",
+   "fill": 0.487
+  },
+  {
+   "cell": 27,
+   "source": "met_351912.jpg",
+   "kind": "plate",
+   "fill": 0.625
+  },
+  {
+   "cell": 28,
+   "source": "met_351913.jpg",
+   "kind": "plate",
+   "fill": 0.608
+  },
+  {
+   "cell": 29,
+   "source": "met_351914.jpg",
+   "kind": "plate",
+   "fill": 0.591
+  },
+  {
+   "cell": 30,
+   "source": "met_351915.jpg",
+   "kind": "plate",
+   "fill": 0.663
+  },
+  {
+   "cell": 31,
+   "source": "met_351916.jpg",
+   "kind": "plate",
+   "fill": 0.729
+  },
+  {
+   "cell": 32,
+   "source": "met_351917.jpg",
+   "kind": "stellar plate",
+   "fill": 0.338
+  },
+  {
+   "cell": 33,
+   "source": "met_351918.jpg",
+   "kind": "stellar plate",
+   "fill": 0.46
+  },
+  {
+   "cell": 34,
+   "source": "met_351919.jpg",
+   "kind": "plate",
+   "fill": 0.569
+  },
+  {
+   "cell": 35,
+   "source": "met_351920.jpg",
+   "kind": "stellar plate",
+   "fill": 0.401
+  },
+  {
+   "cell": 36,
+   "source": "met_351921.jpg",
+   "kind": "plate",
+   "fill": 0.616
+  },
+  {
+   "cell": 37,
+   "source": "met_351922.jpg",
+   "kind": "dendrite",
+   "fill": 0.184
+  },
+  {
+   "cell": 38,
+   "source": "met_351928.jpg",
+   "kind": "plate",
+   "fill": 0.632
+  },
+  {
+   "cell": 39,
+   "source": "met_351929.jpg",
+   "kind": "plate",
+   "fill": 0.596
+  },
+  {
+   "cell": 40,
+   "source": "met_351930.jpg",
+   "kind": "dendrite",
+   "fill": 0.226
+  },
+  {
+   "cell": 41,
+   "source": "met_351931.jpg",
+   "kind": "stellar plate",
+   "fill": 0.374
+  },
+  {
+   "cell": 42,
+   "source": "met_351932.jpg",
+   "kind": "plate",
+   "fill": 0.527
+  },
+  {
+   "cell": 43,
+   "source": "plate_xix_889",
+   "kind": "plate",
+   "fill": 0.665
+  },
+  {
+   "cell": 44,
+   "source": "plate_xix_890",
+   "kind": "plate",
+   "fill": 0.673
+  },
+  {
+   "cell": 45,
+   "source": "plate_xix_891",
+   "kind": "plate",
+   "fill": 0.739
+  },
+  {
+   "cell": 46,
+   "source": "plate_xix_892",
+   "kind": "plate",
+   "fill": 0.612
+  },
+  {
+   "cell": 47,
+   "source": "plate_xix_893",
+   "kind": "plate",
+   "fill": 0.764
+  },
+  {
+   "cell": 48,
+   "source": "plate_xix_894",
+   "kind": "stellar plate",
+   "fill": 0.352
+  },
+  {
+   "cell": 49,
+   "source": "plate_xix_895",
+   "kind": "stellar plate",
+   "fill": 0.407
+  },
+  {
+   "cell": 50,
+   "source": "plate_xix_896",
+   "kind": "stellar plate",
+   "fill": 0.41
+  },
+  {
+   "cell": 51,
+   "source": "plate_xix_897",
+   "kind": "plate",
+   "fill": 0.518
+  },
+  {
+   "cell": 52,
+   "source": "plate_xix_898",
+   "kind": "plate",
+   "fill": 0.636
+  },
+  {
+   "cell": 53,
+   "source": "plate_xix_899",
+   "kind": "stellar plate",
+   "fill": 0.485
+  },
+  {
+   "cell": 54,
+   "source": "plate_xix_900",
+   "kind": "plate",
+   "fill": 0.761
+  }
+ ]
+}

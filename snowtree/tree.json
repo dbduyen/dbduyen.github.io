@@ -1,0 +1,25 @@
+{
+ "tree_h": 8.0,
+ "rect": [
+  6.4,
+  8.4
+ ],
+ "dish": {
+  "top_r": 3.0,
+  "floor_r": 2.55,
+  "floor_y": 0.0,
+  "rim_y": 1.5,
+  "wall": 0.12,
+  "base_y": -0.18
+ },
+ "liquid_max": 0.75,
+ "needles": 63082,
+ "rows": 62,
+ "cols": 1024,
+ "lights": 180,
+ "top": [
+  0.0,
+  8.0,
+  0.0
+ ]
+}
