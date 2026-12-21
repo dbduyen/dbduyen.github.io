@@ -66,12 +66,12 @@ const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
 
 const page = new Page({
   title: 'Fallen Angel',
-  about: 'Turn your side or your back to the camera and angel wings grow out of your back. They keep beating and shed a feather now and then.',
+  about: 'Turn sideways or turn your back to the camera, and angel wings grow out of your back. They keep flapping and shed a feather now and then.',
   how: [
-    'Stand back so the camera sees you from your head to your hips.',
+    'Stand back so the camera sees you from head to hips.',
     'Turn to the side or turn your back: wings grow out between your shoulder blades.',
     'Turn to the front again: the wings stay on your back, behind you.',
-    'Key 1 turns the wings off or grows them out again.',
+    'Press 1 to hide the wings or grow them again.',
   ],
   track: { hands: false, face: true, pose: true, poseConf: 0.335 },
   credits: 'Models (Sketchfab, CC BY 4.0), adapted for this piece: "Angel-wings" by Nobby76; the falling feather from "Feather 3d - pluma -" by vmmaniac.',

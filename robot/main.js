@@ -57,12 +57,12 @@ const page = new Page({
   about: 'Liquid chrome robot armour on your hands, silver headphones on your head, and a robot heart that beats between your hands.',
   how: [
     'Sit or stand so the camera sees your head, shoulders and hands.',
-    'Your hands get robot armour; the headphones fill in on your head.',
+    'Robot armour appears on your hands, and the headphones slowly fill in on your head.',
     'Hold both hands side by side at your chest, palms facing each other, for the robot heart.',
     'Keys 2 to 4 turn the headphones, robot hands and heart on or off.',
   ],
   track: { hands: true, numHands: 2, face: true, pose: true, handConf: 0.2, poseConf: 0.335 },
-  credits: 'Models (Sketchfab, CC BY 4.0), adapted for this piece: "Robotic Heart" by Truogannn; "Robotic Hand" by Jackal04. Headphones and robot sounds made for the piece.',
+  credits: 'Models (Sketchfab, CC BY 4.0), adapted for this piece: "Robotic Heart" by Truogannn; "Robotic Hand" by Jackal04. The headphones and robot sounds were made for this piece.',
 });
 
 page.run(async pg => {

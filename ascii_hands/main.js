@@ -25,14 +25,14 @@ void main() {
 
 const page = new Page({
   title: 'ASCII Letter Cloud',
-  about: 'Your camera drawn in characters, with old verses scrolling through it. Your fingertips blow the characters away like dust; they drift back home by themselves.',
+  about: 'Your camera image redrawn in letters, with old verses scrolling through it. Your fingertips brush the letters away like dust, and they drift back into place on their own.',
   how: [
     'Show one or both hands; your index fingertips are the brushes.',
-    'Sweep through the picture: the characters scatter and slowly come back.',
-    'Key 1 sends every character home at once.',
+    'Sweep through the picture: the letters scatter and slowly come back.',
+    'Press 1 to send every letter back into place at once.',
   ],
   track: { hands: true, numHands: 2, handConf: 0.2 },
-  credits: 'Verses: the first 58 lines of Truyện Kiều by Nguyễn Du (public domain), text from Vietnamese Wikisource. Characters set in Courier New Bold and Times New Roman.',
+  credits: 'Verses: the first 58 lines of Truyện Kiều by Nguyễn Du (public domain), text from Vietnamese Wikisource. Fonts: Courier New Bold and Times New Roman.',
 });
 
 page.run(async pg => {

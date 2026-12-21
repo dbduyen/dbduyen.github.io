@@ -42,10 +42,10 @@ const page = new Page({
   how: [
     'Look at the camera and blink.',
     'Each blink spins the reels; they stop one by one.',
-    'Two soda pop pictures turn the machine soda pop, two zen pictures turn it cyber zen. Three the same is a jackpot.',
+    'Two soda pop pictures give the machine a soda pop look; two zen pictures give it a cyber zen look. Three matching pictures win the jackpot.',
   ],
   track: { face: true },
-  credits: 'Pictures from Pixabay (Pixabay Content License): 4431112, 1239092, 5826788, 1932375, 3504363, 2115259, 1828830, 2420205, 2402449, 9715105, 144644, 6006100, 7005688, 371233, 2099735, 3318911, 20936, 9480927, 7630545, 549114, 1341227, 4519290, 2115260. Spin sound: "Slot Machine, Antique, Barrels Spinning" by designerschoice, freesound.org/s/808160, CC BY 4.0. Letters: Arial Rounded MT Bold.',
+  credits: 'Pictures from Pixabay (Pixabay Content License): 4431112, 1239092, 5826788, 1932375, 3504363, 2115259, 1828830, 2420205, 2402449, 9715105, 144644, 6006100, 7005688, 371233, 2099735, 3318911, 20936, 9480927, 7630545, 549114, 1341227, 4519290, 2115260. Spin sound: "Slot Machine, Antique, Barrels Spinning" by designerschoice, freesound.org/s/808160, CC BY 4.0. Font: Arial Rounded MT Bold.',
 });
 
 page.run(async pg => {

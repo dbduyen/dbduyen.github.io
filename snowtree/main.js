@@ -69,19 +69,19 @@ function seeded(s) {
 
 const page = new Page({
   title: 'Paper Snow Tree',
-  about: 'The magic paper tree toy: a brown card tree in a little dish. Water it and it grows green needles and soft snow. ' +
-    'On the left the toy on its own, on the right your camera with the toy in front of you.',
+  about: 'The magic paper tree toy: a brown card tree standing in a little dish. Water it and it grows green needles and soft snow. ' +
+    'The left screen shows the toy on its own; the right one shows your camera with the toy in front of you.',
   how: [
     'Pinch your thumb and index finger together to lift the tea cup and pour it into the dish.',
     'Open your fingers and the cup goes back to the table.',
-    'When the tree is covered in snow, swipe a hand across the camera picture: the lights and the star come on.',
+    'When the tree is covered in snow, swipe a hand across the camera image: the lights and the star come on.',
     'Press r to start again.',
   ],
   track: { hands: true, numHands: 2, handConf: 0.2 },
   width: 2560,
   height: 720,
   credits: 'Tea cup: "Copeland Ceramic Tea Cup" by Arkify 3D (Sketchfab), CC BY-NC 4.0 (creativecommons.org/licenses/by-nc/4.0), ' +
-    'rebuilt smooth from the scan with its own colours. Falling snow: snow crystals photographed by Wilson A. Bentley (public domain), ' +
+    'rebuilt as a smooth model from the scan, keeping its own colours. Falling snow: snow crystals photographed by Wilson A. Bentley (public domain), ' +
     'from The Metropolitan Museum of Art and "Studies among the Snow Crystals" (1902).',
 });
 

@@ -185,13 +185,13 @@ void main() {
 
 const page = new Page({
   title: 'Dandelion Horses',
-  about: 'A field of dandelion clocks in front of you. Pick one and blow: its seeds fly off on your breath and gather into a galloping horse drawn in characters.',
+  about: 'A field of dandelion clocks grows in front of you. Pick one and blow: its seeds ride away on your breath and gather into a galloping horse drawn in letters.',
   how: [
     'Pinch a flower head between thumb and index finger to pick it; it follows your fingers.',
     'Hold it near your mouth and blow (the microphone hears it), or purse your lips as if blowing.',
-    'Shake the flower and seeds fall off; open your fingers to let it fall.',
+    'Shake the flower to knock seeds off; open your fingers to drop it.',
     'Blow at the garden with no flower in your hand and all the clocks lose their seeds.',
-    'Key 1 starts the garden again, key 2 blows (without a microphone).',
+    'Press 1 to reset the garden, or 2 to blow without a microphone.',
   ],
   track: { hands: true, numHands: 2, face: true, handConf: 0.2 },
   credits: 'Horse cut out of Eadweard Muybridge\u2019s galloping horse photographs, Animal Locomotion plate 624 (1887), public domain, via Wikimedia Commons. Characters set in Courier New Bold.',

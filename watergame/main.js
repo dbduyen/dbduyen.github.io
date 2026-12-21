@@ -46,8 +46,8 @@ const page = new Page({
   about: 'A handheld water ring toss toy from the 90s, in Aqua Splash blue. Pump water to throw the rings onto the pegs.',
   how: [
     'Pinch your thumb and index finger together to press a button.',
-    'A hand on the left of the picture presses the left button, on the right the right one.',
-    'Each press pumps a jet of water: land all 14 rings on the two pegs.',
+    'Your hand on the left side of the picture presses the left button; your hand on the right presses the right one.',
+    'Each press shoots a jet of water. Try to land all 14 rings on the two pegs.',
   ],
   track: { hands: true, numHands: 2 },
   credits: 'Pictures from Pixabay (Pixabay Content License): sea 8959736, aquarium fish 284551, school of fish 2817329, rainbow colours 5324147, dolphins 906175, fish 1331812, 1331813, 1331807, 1331816, 1332205, 1332198, 9202567, 159645, 2027751, 5567484, splash 6668699.',

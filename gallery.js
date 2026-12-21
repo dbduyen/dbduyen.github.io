@@ -1,14 +1,14 @@
 // The list of pieces (cards and sidebar).
 const PIECES = [
-  { dir: 'aero', name: 'frutiger aero bubbles', one: 'make a ring with your fingers in front of your lips and blow. bubbles with 2000s things inside float out.', uses: 'hands + face + mic', ready: true },
-  { dir: 'watergame', name: 'water ring toss', one: 'the handheld water ring toss toy, on your hands. pinch to press the buttons and land the rings on the pegs.', uses: 'hands', ready: true },
-  { dir: 'slot', name: 'blink slot machine', one: 'blink to spin. the whole machine turns soda pop or cyber zen.', uses: 'face', ready: true },
-  { dir: 'robot', name: 'cybercore robot', one: 'liquid chrome hands, silver headphones and a robot heart beating between your hands.', uses: 'hands + face + body', ready: true },
-  { dir: 'wings', name: 'fallen angel', one: 'turn your back to the camera and angel wings grow out of you. they keep beating and shed a feather now and then.', uses: 'hands + face + body', ready: true },
-  { dir: 'dandelion', name: 'dandelion horses', one: 'pick a dandelion, blow on it. the seeds fly off and gallop away as a horse made of letters.', uses: 'hands + face + mic', ready: true },
-  { dir: 'bamboo_curtain', name: 'bamboo curtain', one: 'a painted bead curtain in front of you. sweep it aside, grab a bunch, let it swing back.', uses: 'hands', ready: true },
-  { dir: 'ascii_hands', name: 'ascii letter cloud', one: 'you, drawn in characters, with truyện kiều scrolling through. your fingers blow the letters away like dust.', uses: 'hands', ready: true },
-  { dir: 'snowtree', name: 'paper snow tree', one: 'pinch to lift the cup and water a paper tree. it grows needles and snow. swipe for the lights.', uses: 'hands', ready: true },
+  { dir: 'aero', name: 'frutiger aero bubbles', one: 'make a ring with your fingers in front of your lips and blow. bubbles float out with little bits of the 2000s inside.', uses: 'hands + face + mic', ready: true },
+  { dir: 'watergame', name: 'water ring toss', one: 'the old handheld water ring toss game, played with your hands. pinch to press the buttons and get the rings onto the pegs.', uses: 'hands', ready: true },
+  { dir: 'slot', name: 'blink slot machine', one: 'blink to spin the reels. the whole machine changes to a soda pop or cyber zen look.', uses: 'face', ready: true },
+  { dir: 'robot', name: 'cybercore robot', one: 'your hands turn to liquid chrome, silver headphones appear on your head, and a robot heart beats between your palms.', uses: 'hands + face + body', ready: true },
+  { dir: 'wings', name: 'fallen angel', one: 'turn your back to the camera and angel wings grow from your back. they keep flapping and drop a feather now and then.', uses: 'hands + face + body', ready: true },
+  { dir: 'dandelion', name: 'dandelion horses', one: 'pick a dandelion and blow on it. the seeds fly off and turn into a horse made of letters that gallops away.', uses: 'hands + face + mic', ready: true },
+  { dir: 'bamboo_curtain', name: 'bamboo curtain', one: 'a painted bamboo bead curtain hangs in front of you. sweep it aside, grab a handful and let it swing back.', uses: 'hands', ready: true },
+  { dir: 'ascii_hands', name: 'ascii letter cloud', one: 'you, drawn in letters, with lines from truyện kiều scrolling through. your fingers brush the letters away like dust.', uses: 'hands', ready: true },
+  { dir: 'snowtree', name: 'paper snow tree', one: 'pinch to lift the cup and water a paper tree. once it grows needles and snow, swipe to turn on the lights.', uses: 'hands', ready: true },
 ];
 
 function card(p) {

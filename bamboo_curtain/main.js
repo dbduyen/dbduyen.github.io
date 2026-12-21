@@ -76,15 +76,15 @@ function hull(pts) {
 }
 
 const page = new Page({
-  title: 'Bamboo Curtain Lily',
-  about: 'A bamboo bead curtain painted with lilies hangs in front of you. Sweep it aside with your hands, grab a bunch with a fist, let it swing back.',
+  title: 'Bamboo Curtain',
+  about: 'A bamboo bead curtain painted with lilies hangs in front of you. Sweep it aside with your hands, grab a handful with your fist and let it swing back.',
   how: [
-    'Move a hand through the curtain: the strands it meets turn aside and sway back when you leave.',
+    'Move a hand through the curtain: the strands it touches swing aside and sway back once your hand has passed.',
     'Close a hand into a fist to grab the strands under it; open it to let them go.',
-    'Key 1 straightens the curtain.',
+    'Press 1 to straighten the curtain.',
   ],
   track: { hands: true, numHands: 2, handConf: 0.2 },
-  credits: 'Rattle made from recordings on Pixabay (Pixabay Content License): "beaded curtain" by ninebilly (Freesound), "Wood Beaded Curtains" by Kuzu420.',
+  credits: 'Rattling sound made from recordings on Pixabay (Pixabay Content License): "beaded curtain" by ninebilly (Freesound), "Wood Beaded Curtains" by Kuzu420.',
 });
 
 page.run(async pg => {
