@@ -1,4 +1,4 @@
-// The list of pieces (cards and sidebar) and the visit counter (kept in this browser only).
+// The list of pieces (cards and sidebar).
 const PIECES = [
   { dir: 'aero', name: 'frutiger aero bubbles', one: 'make a ring with your fingers in front of your lips and blow. bubbles with 2000s things inside float out.', uses: 'hands + face + mic', ready: true },
   { dir: 'watergame', name: 'water ring toss', one: 'the handheld water ring toss toy, on your hands. pinch to press the buttons and land the rings on the pegs.', uses: 'hands', ready: true },
@@ -37,10 +37,3 @@ for (const p of PIECES) {
   b.href = p.ready ? p.dir + '/index.html' : '#pieces';
   side.appendChild(b);
 }
-
-let n = 1;
-try {
-  n = (parseInt(localStorage.getItem('toybox-visits') || '0', 10) || 0) + 1;
-  localStorage.setItem('toybox-visits', String(n));
-} catch (e) { /* private browsing: no counter */ }
-document.getElementById('counter').textContent = String(n).padStart(6, '0');

@@ -1,5 +1,5 @@
 /* Webcam Pieces: an old web home page (a centred frame, a glossy button sidebar, panels with title bars, 88 x 31
-   badges and a visit counter), drawn with CSS only. Clear, soft pink theme: see-through panels over a pale rose page,
+   badges), drawn with CSS only. Clear, soft pink theme: see-through panels over a pale rose page,
    muted colours that are easy on the eyes, large text. */
 html { background: #f4ecef; }
 body {
@@ -49,9 +49,6 @@ b { color: #7e3f58; }
 .need { list-style: none; margin: 0; padding: 2px 4px; }
 .need li { margin: 4px 0; }
 .dot { display: inline-block; width: 8px; height: 8px; margin-right: 8px; background: #d4a5b6; border: 1px solid #fff; }
-.counter-box { text-align: center; }
-.counter { display: inline-block; font: bold 22px "Courier New", monospace; letter-spacing: 3px; color: #e9b3c4; background: #2b1d23;
-  border: 2px inset #d9c1ca; padding: 2px 8px; }
 .small { font-size: 13px; color: #85636f; }
 
 /* panels */
