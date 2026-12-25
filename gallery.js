@@ -9,6 +9,7 @@ const PIECES = [
   { dir: 'bamboo_curtain', name: 'bamboo curtain', one: 'a painted bamboo bead curtain hangs in front of you. sweep it aside, grab a handful and let it swing back.', uses: 'hands', ready: true },
   { dir: 'ascii_hands', name: 'ascii letter cloud', one: 'you, drawn in letters, with lines from truyện kiều scrolling through. your fingers brush the letters away like dust.', uses: 'hands', ready: true },
   { dir: 'snowtree', name: 'paper snow tree', one: 'pinch to lift the cup and water a paper tree. once it grows needles and snow, swipe to turn on the lights.', uses: 'hands', ready: true },
+  { dir: 'dragon', name: 'blue dragon', one: 'open your hand and a big blue dragon appears beside you. hold one finger up and it breathes blue fire, draw a circle and it flies around you.', uses: 'hands + body', ready: true },
 ];
 
 function card(p) {
