@@ -66,6 +66,7 @@ vec2 pond(vec2 xz) { return (xz - POND.xy) / POND.zw; }
 const float KIND1 = 29943.0, KIND2 = 37837.0;
 float chance(float a, float b) { return fract(sin(a * 91.7 + b * 317.3 + 4.1) * 4375.85); }
 float soft(float x) { x = clamp(x, 0.0, 1.0); return x * x * (3.0 - 2.0 * x); }
+float tilt(vec2 q) { return atan(q.x, abs(q.y) < 1e-5 ? 1e-5 : q.y); }        // a height of exactly 0 breaks atan and pulls that point out into a line
 void roll(inout vec2 p, inout vec2 n, float k) {          // bends a flat thing upward, k = how round; nothing gets longer
 	if (abs(k) < 1e-3) return;
 	float a = p.x * k, c = cos(a), s = sin(a);
@@ -97,7 +98,7 @@ void main() {
 			vec2 d = vec2(cos(shut.w), sin(shut.w)), t = vec2(-d.y, d.x);
 			vec3 q0 = vec3(dot(shut.xz, d), shut.y, dot(shut.xz, t)), q1 = vec3(dot(p.xz, d), p.y, dot(p.xz, t));
 			float free = smoothstep(0.08, 0.55, u);
-			float a0 = atan(q0.x, q0.y), a1 = atan(q1.x, q1.y);
+			float a0 = tilt(q0.xy), a1 = tilt(q1.xy);
 			a1 += free * ((r2 - 0.5) * 0.34 + g.x * u * u);        // no two petals lie the same
 			float angle = mix(a0, a1, o) + free * u * 0.014 * sin(g.w * 0.8 + r1 * 6.28 + b.w * 9.0);       // they breathe
 			float far = mix(length(q0.xy), length(q1.xy) * mix(1.0, g.y * (0.90 + 0.20 * r3), free), o);
