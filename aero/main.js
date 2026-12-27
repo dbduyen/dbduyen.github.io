@@ -1,10 +1,11 @@
 // Bubbles. Make a ring with your thumb and index finger in front of your lips and blow with pursed lips: a bunch of
 // bubbles comes out of the ring and floats all over the screen. Each bubble holds a picture from the 2000s, a goldfish
 // in water, or a brick game that plays by itself. Poke a bubble with a fingertip and it bursts into droplets. Old
-// Windows dialogs pop up now and then.
+// Windows dialogs pop up now and then. sounds.js has the gurgle of a new bubble and the pop of a burst one.
 import { Page } from '../lib/page.js';
 import { topShader, pass, texture, upload, imageTexture, target, loadJSON } from '../lib/gl.js';
 import { COMPOSE, UI } from './shaders.js';
+import { Bubbles, FILES } from './sounds.js';
 
 const W = 1280, H = 720;
 const LOOK = { grade: 1.0, aqua: 1.0, picture: 0.9, shine: 1.0, fish: 3, fish_size: 170.0, fish_speed: 0.22 };
@@ -39,10 +40,11 @@ const page = new Page({
   how: [
     'Make a ring with your thumb and index finger in front of your lips.',
     'Purse your lips and blow: bubbles come out of the ring.',
-    'Poke a bubble with a fingertip to burst it.',
+    'Poke a bubble with a fingertip to burst it.', 'Turn your sound on for this one.',
   ],
   track: { hands: true, face: true, numHands: 2 },
-  credits: 'Pictures in the bubbles: Wikimedia Commons, each with its author and licence in atlas.json.',
+  credits: 'Pictures in the bubbles: Wikimedia Commons, each with its author and licence in atlas.json. '
+    + 'Sounds from freesound.org, cleaned: "Blowing Bubbles.MP3" by 4Cairnz (https://freesound.org/s/689633/) and "Single Water Bubbles" by Kinoton (https://freesound.org/s/395556/), CC0.',
 });
 
 page.run(async pg => {
@@ -59,6 +61,8 @@ page.run(async pg => {
     data: texture(gl, { w: 32, h: 24, format: 'rgba32f', filter: 'nearest' }),
   };
   const rt = target(gl, W, H);
+  await Promise.all(FILES.map(n => pg.sound.load(n, 'sounds/' + n + '.wav')));
+  const heard = new Bubbles(pg.sound);
 
   const z = () => new Float64Array(MAX);
   const S = {
@@ -128,6 +132,7 @@ page.run(async pg => {
     S.tile[k] = Math.floor(Math.random() * TILES);
     S.seed[k] = Math.random();
     S.on[k] = true;
+    heard.play('blow', S.rt[k], S.x[k] / W * 2 - 1);
   };
   const blow = (dt, face, rings) => {
     if (face) {
@@ -176,11 +181,16 @@ page.run(async pg => {
         if (S.on[k] && !S.popping[k] && S.age[k] > POKE[0] && Math.hypot(S.x[k] - tip[0], S.y[k] - tip[1]) < S.r[k] + POKE[1] * palm) {
           S.popping[k] = true;
           S.angle[k] = Math.atan2(tip[1] - S.y[k], tip[0] - S.x[k]);
+          heard.play('pop', S.r[k], S.x[k] / W * 2 - 1);
         }
       }
     }
     for (let k = 0; k < MAX; k++) {
-      if (S.on[k] && !S.popping[k] && S.age[k] > S.life[k]) { S.angle[k] = rand(-Math.PI, Math.PI); S.popping[k] = true; }
+      if (S.on[k] && !S.popping[k] && S.age[k] > S.life[k]) {
+        S.angle[k] = rand(-Math.PI, Math.PI);
+        S.popping[k] = true;
+        heard.play('pop', S.r[k], S.x[k] / W * 2 - 1, 0.6);         // one that bursts by itself is softer than one you poke
+      }
       if (S.popping[k]) { S.vx[k] = 0; S.vy[k] = 0; }
       if (S.popping[k] && S.on[k]) S.pop[k] += dt / POP;
       if (S.pop[k] >= 1) S.on[k] = false;

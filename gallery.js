@@ -1,6 +1,6 @@
 // The list of pieces (cards and sidebar).
 const PIECES = [
-  { dir: 'aero', name: 'frutiger aero bubbles', one: 'make a ring with your fingers in front of your lips and blow. bubbles float out with little bits of the 2000s inside.', uses: 'hands + face + mic', ready: true },
+  { dir: 'aero', name: 'frutiger aero bubbles', one: 'make a ring with your fingers in front of your lips and blow. bubbles float out with little bits of the 2000s inside.', uses: 'hands + face', ready: true },
   { dir: 'watergame', name: 'water ring toss', one: 'the old handheld water ring toss game, played with your hands. pinch to press the buttons and get the rings onto the pegs.', uses: 'hands', ready: true },
   { dir: 'slot', name: 'blink slot machine', one: 'blink to spin the reels. the whole machine changes to a soda pop or cyber zen look.', uses: 'face', ready: true },
   { dir: 'robot', name: 'cybercore robot', one: 'your hands turn to liquid chrome, silver headphones appear on your head, and a robot heart beats between your palms.', uses: 'hands + face + body', ready: true },
