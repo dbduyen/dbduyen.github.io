@@ -46,7 +46,7 @@ const page = new Page({
     'You can also click with a mouse or tap a touch screen.', 'Press 1 to clear the pond. Turn your sound on for this one.'],
   track: { hands: true, numHands: 2 },
   credits: 'Lotus: "CC0 Indian Lotus, Nelumbo nucifera" by ffish.asia / floraZia.com (Sketchfab), CC0, changed: made lighter, every petal can move and close to a bud, edges softer, other sizes and colours. '
-    + 'Sounds from freesound.org, cut, cleaned and tuned: "Buddhist bell 01" by miduno and "Tiny Hand Bell Ding" by tosha73, CC BY 4.0; "Singing Bowl - Single Strike with Fade-Out" by Fumbananana420, '
+    + 'Sounds from freesound.org, cut, cleaned and tuned: "Buddhist bell 01" by miduno (https://freesound.org/s/671260/) and "Tiny Hand Bell Ding" by tosha73 (https://freesound.org/s/862762/), CC BY 4.0; "Singing Bowl - Single Strike with Fade-Out" by Fumbananana420, '
     + '"TIBETAN BOWL - 5" by SamuelGremaud, "Tingsha Cymbal" by steffcaffrey, "Temple Blocks (5pcs) - Hard Wood Mallets" by sazanami12 and "Mokugyo" by jonopodmore, CC0. '
     + 'Hand tracking: MediaPipe by Google, Apache 2.0.',
 });
