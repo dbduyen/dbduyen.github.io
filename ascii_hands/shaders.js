@@ -1,4 +1,4 @@
-// The shaders of ascii_hands.toe (same text as its DATs).
+// The shaders of the letter cloud, first made in TouchDesigner.
 
 export const CELLS_PIXEL = `// One pixel per character cell: what the camera looks like under that cell.
 //   x brightness, y detail (edge strength), z coverage (every cell carries a faint character; cells brighter than
@@ -72,13 +72,13 @@ export const CLOUD_MAT_VERTEX = `// Character pointcloud. One instance (a small 
 //   instances 0 .. cols*rows-1       fine cells: a square dot, or a dash / plus where the picture has detail.
 //                                    Dashes run along each row by themselves, so the picture shimmers.
 //   the rest                         the letter, on a larger grid, scrolling slowly to the left row by row.
-//                                    Whole words fade in and out; dots under a visible letter step aside.
+//                                    Dots under a letter step aside.
 // Every card is moved by the particle offset of its home cell (sState). Once a particle is blown loose it
 // turns into a small drifting dust dot and fades, then becomes a character again when it is back home.
 uniform vec4 uGrid;    // x cols, y rows (fine cells), z letter cols, w letter rows
 uniform vec4 uAnim;    // x time, y dash run speed (cells/s), z share of letter words shown, w letter scroll (chars/s)
 uniform vec4 uShape;   // x picture aspect (w/h), y letter advance (x letter height), z amount of dash runs, w dust fade distance
-uniform vec4 uLetter;  // x letter shadow strength (pixel shader), y dot and dash opacity
+uniform vec4 uLetter;  // x letter shadow strength, y dot and dash opacity, z extra weight (pixel shader), w letter opacity on dark cells
 uniform sampler2D sState;   // particle offsets (sim)
 uniform sampler2D sCells;   // per cell brightness, detail, coverage (cells)
 uniform sampler2D sAtlas;   // character tiles + letter data rows (glyphs.png)
@@ -130,9 +130,7 @@ float letterVis(int k, int lr, out int tile) {
 	tile = value(d);
 	if (tile == SPACE) return 0.0;
 	float word = d.b * 255.0;
-	if (hash(vec2(word, float(lr) * 0.37 + 3.0)) > uAnim.z) return 0.0;
-	float breathe = 0.5 + 0.5 * sin(uAnim.x * 0.35 + 6.283 * hash(vec2(word, 17.0)) + float(lr));
-	return smoothstep(0.05, 0.3, breathe);
+	return hash(vec2(word, float(lr) * 0.37 + 3.0)) > uAnim.z ? 0.0 : 1.0;    // a word that shows stays; it does not fade
 }
 
 void main() {
@@ -172,7 +170,7 @@ void main() {
 			int lt;
 			float lv = letterVis((lrows - 1 - lr) * lcols + lc + int(floor(s)), lr, lt);
 			vec2 lhome = vec2(x0 + (float(lc) + 0.5 - fract(s)) * lw, (float(lr) + 0.5) * lh);
-			alpha *= 1.0 - 0.9 * lv * cellsAt(lhome).z;
+			alpha *= 1.0 - lv;
 		}
 		off = texelFetch(sState, c, 0).xy;
 	} else {
@@ -180,9 +178,9 @@ void main() {
 		int lc = j % (lcols + 1), lr = j / (lcols + 1);
 		float s = rowScroll(lr);
 		home = vec2(x0 + (float(lc) + 0.5 - fract(s)) * lw, (float(lr) + 0.5) * lh);
-		size = vec2(lh * 0.8 / asp, lh);               // the whole 32 x 40 tile, wider than the advance
+		size = vec2(lh * 0.8 / asp, lh);               // the whole tile, wider than the advance
 		kind = 3;
-		alpha = letterVis((lrows - 1 - lr) * lcols + lc + int(floor(s)), lr, tile) * (0.4 + 0.6 * cellsAt(home).z);
+		alpha = letterVis((lrows - 1 - lr) * lcols + lc + int(floor(s)), lr, tile) * (uLetter.w + (1.0 - uLetter.w) * cellsAt(home).z);
 		alpha *= smoothstep(0.0, lw, home.x) * (1.0 - smoothstep(1.0 - lw, 1.0, home.x));
 		off = stateAt(home).xy;
 	}
@@ -219,10 +217,11 @@ void main() {
 `;
 
 export const CLOUD_MAT_PIXEL = `// Draws one character card: square dot, dash (full width, so neighbours join into lines), plus,
-// or a letter from the atlas. White, premultiplied alpha. Letters also carry a soft dark shadow (alpha
-// without colour), so they can be read on bright areas.
+// or a letter from the atlas. White, premultiplied alpha. The atlas holds the distance to the edge of each letter,
+// so the edge is one screen pixel wide at every size. Letters also carry a soft dark shadow that follows their
+// outline (alpha without colour), so they can be read on bright areas.
 uniform sampler2D sAtlas;
-uniform vec4 uLetter;  // x letter shadow strength, y dot and dash opacity (vertex shader)
+uniform vec4 uLetter;  // x letter shadow strength, z extra weight of the strokes (tile pixels); y, w: vertex shader
 
 in vec2 vQ;
 flat in int vKind;
@@ -231,8 +230,9 @@ in float vAlpha;
 in float vSize;
 out vec4 oFragColor;
 
-const int TILE_W = 32;
-const int TILE_H = 40;
+const int TILE_W = 64;
+const int TILE_H = 80;
+const float SPREAD = 8.0;   // tile pixels between the edge of a letter (0.5) and 0 or 1
 
 float box(vec2 q, vec2 h) {
 	vec2 fw = max(fwidth(q), vec2(1e-4));
@@ -253,10 +253,12 @@ void main() {
 		ivec2 s = textureSize(sAtlas, 0);
 		int cols = s.x / TILE_W;
 		vec2 org = vec2(float((vTile % cols) * TILE_W), float(s.y - (vTile / cols + 1) * TILE_H));
-		vec2 tuv = (org + vQ * vec2(TILE_W, TILE_H)) / vec2(s);
-		a = texture(sAtlas, tuv).r;
-		vec2 edge = smoothstep(0.0, 0.12, vQ) * (1.0 - smoothstep(0.88, 1.0, vQ));
-		shade = clamp(textureLod(sAtlas, tuv, 2.5).r * 2.5, 0.0, 1.0) * edge.x * edge.y * uLetter.x;
+		vec2 q = clamp(vQ * vec2(TILE_W, TILE_H), vec2(0.5), vec2(TILE_W, TILE_H) - 0.5);
+		float d = (textureLod(sAtlas, (org + q) / vec2(s), 0.0).r - 0.5) * 2.0 * SPREAD;
+		float step1 = max(fwidth(vQ.y) * float(TILE_H), 1e-3);       // tile pixels per screen pixel
+		a = clamp((d + uLetter.z) / step1 + 0.5, 0.0, 1.0);
+		vec2 edge = smoothstep(0.0, 0.08, vQ) * (1.0 - smoothstep(0.92, 1.0, vQ));
+		shade = smoothstep(-SPREAD, 0.0, d) * edge.x * edge.y * uLetter.x;
 	}
 	a *= vAlpha;
 	shade *= vAlpha;
