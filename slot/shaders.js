@@ -461,7 +461,8 @@ float frameShadow(vec2 p, vec2 c, float size, float fi, float rot, float flip)
     if (uv.x < -0.05 || uv.y < -0.05 || uv.x > 1.05 || uv.y > 1.05) return 0.0;
     int i = int(fi + 0.5);
     vec2 px = vec2(float(i % 4) * 240.0, 672.0 + float(i / 4) * 240.0) + clamp(uv, vec2(0.006), vec2(0.994)) * 240.0;
-    return atlasAt(px, max(0.0, log2(240.0 / size)) + 3.0).a;
+    vec2 e = min(uv, 1.0 - uv);                                        // fades out at the tile's edge: the blur would reach the tile next to it
+    return atlasAt(px, max(0.0, log2(240.0 / size)) + 3.0).a * smoothstep(0.0, 0.07, min(e.x, e.y));
 }
 
 vec4 framePieces(vec4 dst, vec2 p, int count)
