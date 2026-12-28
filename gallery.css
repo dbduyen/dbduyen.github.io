@@ -58,6 +58,9 @@ b { color: #8a4b62; }
 .need li { margin: 4px 0; }
 .dot { display: inline-block; width: 8px; height: 8px; margin-right: 8px; background: #eab4c3; border: 1px solid #fff; }
 .small { font-size: 13px; color: #5d6f6d; }
+.who { padding: 2px 6px; line-height: 1.5; overflow-wrap: break-word; }
+.who p { margin: 0 0 10px; }
+.who b { display: block; color: #8a4b62; }
 
 /* panels */
 .panel { background: rgba(255, 255, 255, 0.5); border: 1px solid #c6d9d6; border-radius: 8px; margin-bottom: 14px; overflow: hidden; }
@@ -122,7 +125,10 @@ ol li { margin: 5px 0; }
 @media (max-width: 1140px) {
   #site { width: auto; margin: 0 8px; }
   #body { flex-direction: column; }
-  #side { width: auto; }
+  #side { display: contents; }
+  #side .box { margin-bottom: 0; }
+  #main { order: 1; }
+  #credits { order: 2; }                                                 /* one column: the credits come last */
   #grid { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 700px) {

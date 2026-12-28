@@ -4,7 +4,7 @@
 // The petals are traced from a photo of a lotus: their shapes are in petal_shapes.js, their colours and veins in img/lotus_petals.jpg.
 (() => {
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const NX = 12, NY = 20, POINTS = (NX + 1) * (NY + 1);
+  const NX = 12, NY = 28, POINTS = (NX + 1) * (NY + 1);
   const canvas = document.createElement('canvas');
   canvas.id = 'petals';
   canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5';
