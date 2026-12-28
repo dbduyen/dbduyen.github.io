@@ -12,12 +12,6 @@ a:visited { color: #7b678c; }
 a:hover { color: #6e2f4a; }
 b { color: #8a4b62; }
 
-/* a lotus standing in the pond in the lower left corner of the window: the whole plant fits in the free strip beside the page,
-   its leaves and the water go on behind the page */
-#pond { --strip: max(150px, calc((100vw - 1140px) / 2)); --wide: min(calc(var(--strip) * 1.9), 560px, 72vh);
-  position: fixed; bottom: 0; left: calc(var(--strip) / 2 - var(--wide) * 0.52); width: var(--wide); aspect-ratio: 801 / 960;
-  z-index: 0; pointer-events: none; background: url(img/lotus_corner.webp) center / 100% 100% no-repeat; }
-
 #site {
   width: 1120px; margin: 0 auto; border-radius: 22px; overflow: hidden; position: relative; z-index: 1;
   background: rgba(255, 255, 255, 0.5);
@@ -132,6 +126,5 @@ ol li { margin: 5px 0; }
   #grid { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 700px) {
-  #pond { --wide: 300px; left: -40px; opacity: 0.8; }
   #head .lotus { width: 60%; opacity: 0.5; background-size: auto 100%; }
 }
