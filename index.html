@@ -7,9 +7,11 @@
 <link rel="stylesheet" href="gallery.css">
 </head>
 <body>
+<div id="pond"></div>
 <div id="site">
 
   <div id="head">
+    <div class="lotus"></div>
     <div class="logo">future in the past</div>
     <div class="tag">little interactive toys i made in touchdesigner, mostly about the 2000s and the things i grew up with. now you can play them right in your browser.</div>
   </div>
@@ -21,6 +23,7 @@
         <a class="btn" href="#pieces">toys</a>
         <a class="btn" href="#how">how to play</a>
         <a class="btn" href="#about">about</a>
+        <a class="btn" href="#contact">contact</a>
         <a class="btn" href="#credits">credits</a>
       </div>
       <div class="box">
@@ -69,15 +72,36 @@
         </div>
       </div>
 
+      <div class="panel" id="contact">
+        <div class="panel-t">:: contact ::</div>
+        <div class="panel-b">
+          <p>if you played with a toy and want to tell me about it, or just want to say hi, write to me here.</p>
+          <form id="mail">
+            <label for="m-name">your name</label>
+            <input id="m-name" type="text" autocomplete="name" maxlength="80">
+            <label for="m-text">your message</label>
+            <textarea id="m-text" rows="5" maxlength="1500" required></textarea>
+            <button type="submit">write email &gt;&gt;</button>
+            <span class="small">this opens your own email app with the message filled in.</span>
+          </form>
+          <p class="ways">email: <a href="mailto:dbaoduyen@gmail.com">dbaoduyen@gmail.com</a><br>
+          instagram: <a href="https://www.instagram.com/duyuyuyen/" target="_blank" rel="noopener">@duyuyuyen</a></p>
+        </div>
+      </div>
+
       <div class="panel" id="credits">
         <div class="panel-t">:: credits ::</div>
         <div class="panel-b small">
           <p>Hand, face and body tracking: MediaPipe Tasks Vision 0.10.21 (Apache License 2.0, full text in lib/mediapipe/LICENSE), taken from the MediaPipe
           TouchDesigner plugin by Torin Blankensmith (MIT License).</p>
-          <p>Falling cherry petals: cut from the photo "Cherry petals caught in a spider web" by KimonBerlin (Wikimedia Commons),
-          CC BY-SA 2.0; the cut petals (img/petals.png) are shared under the same licence.</p>
+          <p>Lotus standing in the corner: the photo "Pink Lotus Flower in the Pond" by C.T. PHAT (Pexels, Pexels License); cut out,
+          colours made paler and softer.</p>
+          <p>Lotus bud in the banner: the photo "Close Up Photo of Flower Bud" by CHIE KANAZAWA (Pexels, Pexels License); colours made
+          paler and softer.</p>
+          <p>Falling lotus petals: traced from the photo "Translucent pink petals" by kazuend (Unsplash, 2015, via Wikimedia Commons), CC0;
+          colours made paler.</p>
           <p>Creative Commons licences named in the credits: creativecommons.org/licenses/by/2.0, by/3.0, by/4.0,
-          by-sa/2.0, by-sa/3.0, by-sa/4.0, by-nc/4.0.</p>
+          by-sa/3.0, by-sa/4.0, by-nc/4.0.</p>
           <p>each toy credits its own pictures, models and sounds on its start screen.</p>
         </div>
       </div>
@@ -92,11 +116,12 @@
       <span class="b88 b-d">no cookies<b>no tracking</b></span>
       <span class="b88 b-e">webcam<b>required</b></span>
     </div>
-    <div class="small">last updated <span id="updated">26 december 2026</span>. best viewed with a webcam and the lights on.</div>
+    <div class="small">last updated <span id="updated">28 december 2026</span>. best viewed with a webcam and the lights on.</div>
   </div>
 
 </div>
 <script src="gallery.js"></script>
+<script src="petal_shapes.js"></script>
 <script src="petals.js"></script>
 </body>
 </html>

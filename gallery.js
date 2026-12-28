@@ -39,3 +39,14 @@ for (const p of PIECES) {
   b.href = p.ready ? p.dir + '/index.html' : '#pieces';
   side.appendChild(b);
 }
+
+// The contact form: opens the visitor's own email app with the message filled in, nothing is sent from the page.
+document.getElementById('mail').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const name = document.getElementById('m-name').value.trim();
+  const text = document.getElementById('m-text').value.trim();
+  const subject = 'future in the past' + (name ? ': hello from ' + name : '');
+  const body = text + (name ? '\n\n' + name : '');
+  location.href = 'mailto:dbaoduyen@gmail.com?subject=' + encodeURIComponent(subject) +
+    '&body=' + encodeURIComponent(body.replace(/\r?\n/g, '\r\n'));
+});
