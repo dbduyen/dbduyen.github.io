@@ -1,5 +1,5 @@
 // Pixel letters, drawn here dot by dot: every element with the class "pixel" gets its words drawn as square dots.
-// The words stay in the page for screen readers. The line with the class "greet" changes every 10 seconds.
+// The words stay in the page for screen readers. The line with the class "greet" changes every 5 seconds.
 const LETTERS = {
   a: '...../...../.###./....#/.####/#...#/.####', b: '#..../#..../#.##./##..#/#...#/#...#/####.', c: '...../...../.###./#...#/#..../#...#/.###.',
   d: '....#/....#/.##.#/#..##/#...#/#...#/.####', e: '...../...../.###./#...#/#####/#..../.###.', f: '..##/.#../####/.#../.#../.#../.#..',
@@ -36,6 +36,7 @@ const GREETINGS = [
   'you had me at the first night we met',
   'no mud, no lotus',
 ];
+const SOURCES = { 'no mud, no lotus': 'by thích nhất hạnh' };              // whose words they are, in small letters beside the line
 const big = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--big')) || 1;
 const drawn = (text, size) => {                                          // the drawing of one line
   const dot = Math.round(size * big) / big;                              // whole pixels on the screen, so the dots stay even
@@ -48,16 +49,16 @@ const drawn = (text, size) => {                                          // the 
     }
     return `<svg viewBox="0 0 ${x - 1} 9" width="${(x - 1) * dot}" height="${9 * dot}" shape-rendering="crispEdges"><path fill="currentColor" d="${d}"/></svg>`;
   });
-  return `<b aria-hidden="true" style="gap:${2 * dot}px ${5 * dot}px">${words.join('')}</b>`;
+  return `<b aria-hidden="true" style="gap:${2 * dot}px ${5 * dot}px">${words.join('')}${SOURCES[text] ? `<small>${SOURCES[text]}</small>` : ''}</b>`;
 };
 for (const p of document.querySelectorAll('.pixel')) {
   const greet = p.classList.contains('greet'), lines = greet ? GREETINGS : [p.textContent];
   p.innerHTML = '<span></span>' + lines.map(text => drawn(text, p.dataset.dot)).join('');
   const show = n => {                                                    // all greetings lie on top of each other and one is seen, so the page never jumps
-    p.firstChild.textContent = lines[n];
+    p.firstChild.textContent = lines[n] + (SOURCES[lines[n]] ? ', ' + SOURCES[lines[n]] : '');
     [...p.querySelectorAll('b')].forEach((b, i) => b.classList.toggle('on', i === n));
   };
   let now = greet ? Math.floor(Math.random() * lines.length) : 0;        // starts anywhere in the list, then goes on in its order
   show(now);
-  if (greet) setInterval(() => show(now = (now + 1) % lines.length), 10000);
+  if (greet) setInterval(() => show(now = (now + 1) % lines.length), 5000);
 }

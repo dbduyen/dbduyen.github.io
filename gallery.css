@@ -110,6 +110,7 @@ ol li { margin: 5px 0; }
 .panel-b .pixel + p:not(.pixel) { margin-top: 18px; }
 .pixel b { display: flex; flex-wrap: wrap; }
 .pixel svg { flex: none; }
+.pixel small { font: 13px/18px Tahoma, Verdana, sans-serif; color: #5d6f6d; margin-left: 3px; }
 .pixel span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .greet { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
 .greet b { grid-area: 1 / 1; visibility: hidden; }
