@@ -1,5 +1,5 @@
 // Pixel letters, drawn here dot by dot: every element with the class "pixel" gets its words drawn as square dots.
-// The words stay in the page for screen readers. The line with the class "greet" is another one at every visit.
+// The words stay in the page for screen readers. The line with the class "greet" changes every 10 seconds.
 const LETTERS = {
   a: '...../...../.###./....#/.####/#...#/.####', b: '#..../#..../#.##./##..#/#...#/#...#/####.', c: '...../...../.###./#...#/#..../#...#/.###.',
   d: '....#/....#/.##.#/#..##/#...#/#...#/.####', e: '...../...../.###./#...#/#####/#..../.###.', f: '..##/.#../####/.#../.#../.#../.#..',
@@ -24,18 +24,9 @@ const GREETINGS = [
   'write back when you can',
   'thank you for coming by',
 ];
-const greet = document.querySelector('.pixel.greet');
-if (greet) {
-  let last = -1;
-  try { last = +(sessionStorage.getItem('greeting') ?? -1); } catch (_) { }
-  let n = Math.floor(Math.random() * GREETINGS.length);
-  if (n === last) n = (n + 1) % GREETINGS.length;                        // never the same one twice in a row
-  try { sessionStorage.setItem('greeting', n); } catch (_) { }
-  greet.textContent = GREETINGS[n];
-}
 const big = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--big')) || 1;
-for (const p of document.querySelectorAll('.pixel')) {
-  const text = p.textContent, dot = Math.round(p.dataset.dot * big) / big;      // whole pixels on the screen, so the dots stay even
+const drawn = (text, size) => {                                          // the drawing of one line
+  const dot = Math.round(size * big) / big;                              // whole pixels on the screen, so the dots stay even
   const words = text.split(' ').map(word => {                            // a word is one drawing, so that a long line can wrap
     let x = 0, d = '';
     for (const c of word) {
@@ -45,6 +36,16 @@ for (const p of document.querySelectorAll('.pixel')) {
     }
     return `<svg viewBox="0 0 ${x - 1} 9" width="${(x - 1) * dot}" height="${9 * dot}" shape-rendering="crispEdges"><path fill="currentColor" d="${d}"/></svg>`;
   });
-  p.innerHTML = `<span></span><b aria-hidden="true" style="gap:${2 * dot}px ${5 * dot}px">${words.join('')}</b>`;
-  p.firstChild.textContent = text;
+  return `<b aria-hidden="true" style="gap:${2 * dot}px ${5 * dot}px">${words.join('')}</b>`;
+};
+for (const p of document.querySelectorAll('.pixel')) {
+  const greet = p.classList.contains('greet'), lines = greet ? GREETINGS : [p.textContent];
+  p.innerHTML = '<span></span>' + lines.map(text => drawn(text, p.dataset.dot)).join('');
+  const show = n => {                                                    // all greetings lie on top of each other and one is seen, so the page never jumps
+    p.firstChild.textContent = lines[n];
+    [...p.querySelectorAll('b')].forEach((b, i) => b.classList.toggle('on', i === n));
+  };
+  let now = greet ? Math.floor(Math.random() * lines.length) : 0;        // starts anywhere in the list, then goes on in its order
+  show(now);
+  if (greet) setInterval(() => show(now = (now + 1) % lines.length), 10000);
 }
