@@ -68,9 +68,10 @@
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
   let W = 0, H = 0, petals = [];
+  const big = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--big')) || 1;      // larger windows, as in gallery.css
   const rnd = (a, b) => a + Math.random() * (b - a);
   const petal = top => ({
-    x: rnd(0, W), y: top ? rnd(-260, -90) : rnd(-60, H), size: rnd(92, 142) * (W < 700 ? 0.62 : 1), fall: rnd(62, 92), vx: 0, vy: 60, light: rnd(0.7, 1.25), tip: 0,
+    x: rnd(0, W), y: top ? rnd(-260, -90) : rnd(-60, H), size: rnd(92, 142) * (W < 700 ? 0.62 : big), fall: rnd(62, 92), vx: 0, vy: 60, light: rnd(0.7, 1.25), tip: 0,
     sway: rnd(14, 34), rate: rnd(0.70, 1.15), phase: rnd(0, 6.28), rock: rnd(0.16, 0.32),
     lean: Math.random() < 0.3 ? rnd(2.7, 3.6) : rnd(-0.75, 0.30),       // most show their hollow side, some their round back
     turn: rnd(0, 6.28), spin: rnd(-0.16, 0.16), side: rnd(-0.35, 0.35), k: Math.floor(Math.random() * PETALS.length),

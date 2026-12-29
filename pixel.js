@@ -33,8 +33,9 @@ if (greet) {
   try { sessionStorage.setItem('greeting', n); } catch (_) { }
   greet.textContent = GREETINGS[n];
 }
+const big = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--big')) || 1;
 for (const p of document.querySelectorAll('.pixel')) {
-  const text = p.textContent, dot = +p.dataset.dot;
+  const text = p.textContent, dot = Math.round(p.dataset.dot * big) / big;      // whole pixels on the screen, so the dots stay even
   const words = text.split(' ').map(word => {                            // a word is one drawing, so that a long line can wrap
     let x = 0, d = '';
     for (const c of word) {

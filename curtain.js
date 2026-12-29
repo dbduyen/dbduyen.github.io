@@ -158,21 +158,22 @@
     Object.assign(note.box.style, { right: far + 'px', top: Math.round(tie[1] + (tied ? 7 : 26) * size) + 'px' });
   };
   const place = h => {                                                   // the part of the window where the ribbon can be taken
-    const wide = h.tied ? Math.round(bundle + (W < 700 ? 22 : 56)) : 44;
+    const wide = h.tied ? Math.round(bundle + (W < 700 ? 22 : 56 * size)) : 44 * Math.max(1, size);
     Object.assign(h.hook.style, { display: h.on ? '' : 'none', height: (W < 700 ? 110 : 190) + 'px', left: (h.way > 0 ? W - wide : 0) + 'px', top: Math.round(h.tie[1] - 40) + 'px', width: wide + 'px' });
   };
   const build = () => {
     W = document.documentElement.clientWidth; H = window.innerHeight;
-    const dpr = Math.min(2, window.devicePixelRatio || 1), small = W < 700, room = Math.max(0, (W - 1140) / 2);
+    const dpr = Math.min(2, window.devicePixelRatio || 1), small = W < 700, big = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--big')) || 1,      // big: larger windows, as in gallery.css
+      room = Math.max(0, (W / big - 1140) / 2);
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     Object.assign(canvas.style, { width: W + 'px', height: H + 'px' });    // it keeps its shape when a phone hides its address bar
     gl.viewport(0, 0, canvas.width, canvas.height);
     const one = narrow.matches;
     halves[0].on = !one;
-    size = small ? 0.8 : 1;
-    bundle = small ? 26 : Math.max(36, Math.min(58, room * 0.4));
-    const n = 2 * Math.max(7, Math.round(W / (small ? 36 : 56)));
-    for (const h of halves) h.tie = [(h.way > 0 ? W : 0) - h.way * (bundle / 2 + (small ? 6 : 26)), H * 0.43];
+    size = small ? 0.8 : big;
+    bundle = small ? 26 : big * Math.max(36, Math.min(58, room * 0.4));
+    const n = 2 * Math.max(7, Math.round(W / (small ? 36 : 56 * big)));
+    for (const h of halves) h.tie = [(h.way > 0 ? W : 0) - h.way * (bundle / 2 + (small ? 6 : 26 * big)), H * 0.43];
     const beads = [], glow = [], open = halves.filter(h => !h.tied);
     part.much = 0;
     for (const h of halves) { h.tied = true; h.gather = h.loosen = 1; h.hand = [0, 0]; h.pull = [0, 0]; h.speed = [0, 0]; }      // measured tied; an open half is opened again below
@@ -195,7 +196,7 @@
       // small beads all the way, and in every row three drops, each larger than the one above; the rows go up and down
       // from string to string, so together they make waves. Both halves are the same, and where the ribbon goes around
       // them there are only small beads
-      const end = (s.count - 1) * NODE - 2, gap = 9.4 * size, ball = 4.2 * size, caught = hold * NODE, clear = small ? 60 : 110;
+      const end = (s.count - 1) * NODE - 2, gap = 9.4 * size, ball = 4.2 * size, caught = hold * NODE, clear = small ? 60 : 110 * big;
       const drop = (a, r) => { beads.push(i, a, r * 1.1, 0, r * 2.2, shake(a + e * 3.3) * TURNS); };
       const small1 = a => beads.push(i, a, ball * 1.1, 1, ball * 1.1, shake(a * 1.7 + e) * TURNS);
       const wave = (0.5 - 0.5 * Math.cos(e / 6 * Math.PI)) * 112 * size;
