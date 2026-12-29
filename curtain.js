@@ -10,10 +10,10 @@
 // When everything is at rest nothing is drawn any more.
 (() => {
   const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const NODE = 28, GRAVITY = 3200, SLACK = 0.035, STEP = 1 / 120, TURNS = 8;
+  const NODE = 28, GRAVITY = 3200, SLACK = 0.015, PINCH = 0.76, STEP = 1 / 120, TURNS = 8;
   const canvas = document.createElement('canvas');
   canvas.id = 'curtain';
-  const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true });
+  const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, premultipliedAlpha: true });
   if (!gl) return;
   document.body.appendChild(canvas);
   // the two halves: which way they are swept, and how it stands with their tie. hand: how far it is pulled, pull: how far it has followed; gather and loosen: 0 to 1 while it is tied again or let go
@@ -56,7 +56,7 @@
     precision highp float;
     uniform sampler2D uBeads; in vec2 vUv; in vec2 vAt; flat in float vKind; flat in float vSun; out vec4 colour;
     void main() {
-      if (vKind > 1.5) { colour = vec4(0.74, 0.77, 0.70, 1.0) * 0.4; return; }                   // the thread
+      if (vKind > 1.5) { colour = vec4(0.74, 0.77, 0.70, 1.0) * 0.4 * smoothstep(1.0, 0.15, abs(vUv.x)); return; }      // the wire, with soft edges
       vec4 c = texture(uBeads, vUv);
       vec3 body = c.rgb / max(c.a, 0.004);                                                       // paler, so that many beads on top of each other stay mint
       c.rgb = mix(body, vec3(0.80, 0.945, 0.89), 0.60) * c.a;
@@ -64,7 +64,7 @@
       vec3 lit = mix(c.rgb, vec3(0.88, 0.97, 0.935) * c.a, 0.26) + shine * vec3(0.5);            // the sun comes through: the same mint, only clearer and brighter
       colour = vec4(min(mix(c.rgb, lit, vSun), 1.0), c.a);
     }`;
-  // the band: place in the window, across (-1 to 1), how far around the bundle (-1 to 1)
+  // the ribbon: place in the window, across (-1 to 1), along: -1 to 1 around the bundle, or 2 to 3 and 4 to 5 down the two ends that hang at the edge
   const CLOTH_VERTEX = `#version 300 es
     precision highp float;
     layout(location = 3) in vec4 aPlace; uniform vec2 uWindow, uShift; out vec2 vCloth;
@@ -76,11 +76,20 @@
   const CLOTH_PIXEL = `#version 300 es
     precision highp float;
     uniform vec2 uShift; in vec2 vCloth; out vec4 colour;
+    float ridge(float x, float wide) { return exp(-x * x / (wide * wide)); }
+    float folds(float s, float l) {                                      // how high the soft cloth stands: a few long, shallow folds
+      if (l > 1.5) { float t = fract(l * 0.5) * 2.0; return 0.55 * ridge(s + 0.30 - 0.25 * t, 0.34) + 0.45 * ridge(s - 0.55 + 0.15 * t, 0.26); }
+      float deep = 0.55 + 0.45 * l * l;                                  // deeper where it goes around the sides
+      return deep * (0.42 * ridge(s + 0.48 + 0.16 * sin(l * 2.3 + 0.7), 0.24) + 0.46 * ridge(s - 0.08 - 0.20 * sin(l * 1.9 - 0.6), 0.22) + 0.36 * ridge(s - 0.66 + 0.12 * sin(l * 2.8 + 1.4), 0.20));
+    }
     void main() {
       if (uShift.y > 0.0) { float a = 0.10 * (1.0 - smoothstep(0.4, 1.0, abs(vCloth.x))); colour = vec4(vec3(0.16, 0.30, 0.27) * a, a); return; }       // its shadow on the beads
-      float dark = vCloth.y > 1.5 ? 0.30 + 0.30 * cos(vCloth.x * 3.4 + vCloth.y * 1.9) : 0.55 * vCloth.y * vCloth.y * vCloth.y * vCloth.y + 0.15 * (vCloth.x * 0.5 + 0.5);
-      vec3 c = mix(vec3(0.985, 0.875, 0.900), vec3(0.930, 0.775, 0.815), dark);
-      colour = vec4(c, 1.0);
+      float e = 0.03, slope = (folds(vCloth.x + e, vCloth.y) - folds(vCloth.x - e, vCloth.y)) / (2.0 * e);      // light from above
+      float round = vCloth.y > 1.5 ? 0.0 : 0.42 * pow(abs(vCloth.y), 8.0);
+      float dark = clamp(0.27 + 0.15 * slope + round, 0.0, 1.0);
+      vec3 c = mix(vec3(0.998, 0.915, 0.932), vec3(0.915, 0.745, 0.795), dark);
+      vec2 near = (1.0 - abs(vec2(vCloth.x, vCloth.y > 1.5 ? 0.0 : vCloth.y))) / max(fwidth(vCloth), vec2(1e-4));      // how many pixels to the edge: soft edges
+      colour = vec4(c, 1.0) * clamp(near.x, 0.0, 1.0) * clamp(near.y, 0.0, 1.0);
     }`;
   const make = (type, code) => { const s = gl.createShader(type); gl.shaderSource(s, code); gl.compileShader(s); return s; };
   const link = (vertex, pixel) => {
@@ -140,17 +149,18 @@
     strings = [];
     for (let i = 0; i < n; i++) {
       const x = (i + 0.5) / n * W , e = Math.min(i, n - 1 - i), h = halves[i < n / 2 ? 0 : 1], { way, tie } = h, u = Math.abs(2 * x / W - 1);   // u: 0 in the middle, 1 at the edge
-      const at = [tie[0] + way * (u - 0.5) * bundle, tie[1] + (0.5 - u) * bundle * 0.2];
+      const at = [tie[0] + way * (u - 0.5) * bundle * PINCH, tie[1]];                // drawn together by the ribbon, and only there
       // the wire: a little longer than the way to the tie, the more so the more it leans
       const reach = Math.hypot(at[0] - x, at[1]), tight = reach * (1 + SLACK * ((at[0] - x) / reach) ** 2), hold = Math.max(3, Math.round(tight / NODE)), unit = tight / hold;
       const count = Math.ceil((hold * NODE + (H * 0.95 - at[1]) * (0.62 + 0.34 * smooth(u * 1.2))) / NODE) + 1;
       const s = {
         x, u, at, hold, unit, count, half: h, top: hold * unit, long: (count - 1) * unit, p: new Float64Array(count * 2), turn: shake(i) * TURNS, spin: 0,
         h: at.slice(), v: [0, 0], from: at.slice(),                      // where it is held, the speed of that point, and where it was when it was tied or let go
-        tail: 0, tailSpeed: 0,                                           // how the part below leans
+        flare: 0, tail: 0, tailSpeed: 0,                                           // how the part below leans
         off: 0, offSpeed: 0, spot: hold * unit * 0.5,                    // how far it is pushed aside, and at which place along the wire
-        grip: 1, bend: 44                                                // grip: 1 while the tie holds it; bend: over how many pixels it turns downwards there
+        grip: 1, bend: 28                                                // grip: 1 while the tie holds it; bend: over how many pixels it turns downwards there
       };
+      s.flare = s.tail = Math.atan((at[0] - tie[0]) * (1 / PINCH - 1) / Math.max(120, s.long - s.top));      // under the ribbon the strings open up again a little
       strings.push(s);
       // small beads all the way, and in every row three drops, each larger than the one above; the rows go up and down
       // from string to string, so together they make waves. Both halves are the same, and where the ribbon goes around
@@ -168,7 +178,7 @@
         row += 290 * size;
       }
       drop(Math.min(end - 14 * size, a + 10 * size), 8.6 * size);
-      for (let j = 0; j < s.count - 1; j++) glow.push(i, (j + 0.5) * NODE, 0.55, 2, NODE / 2, 0);
+      for (let j = 0; j < s.count - 1; j++) glow.push(i, (j + 0.5) * NODE, 1.0, 2, NODE / 2, 0);
     }
     const k = strings.length;
     cols = Math.max(...strings.map(s => s.count)) + 1;
@@ -264,10 +274,10 @@
       const vx = (x - h[0]) / dt, vy = (y - h[1]) / dt, push = (vx - v[0]) / dt;
       h[0] = x; h[1] = y; v[0] = vx; v[1] = vy;
       s.grip += ((half.tied ? 1 : 0) - s.grip) * Math.min(1, dt * 4);
-      s.bend += ((half.tied && half.gather > 0.5 ? 44 : 400) - s.bend) * Math.min(1, dt * 2.5);
+      s.bend += ((half.tied && half.gather > 0.5 ? 28 : 400) - s.bend) * Math.min(1, dt * 2.5);
       const hand = part.much > 0 ? aside(s) : null;
       // the lower part: a heavy pendulum that trails a little behind; let go, it stays in line with the rest
-      const under = Math.max(120, long - top), w = Math.sqrt(1.5 * GRAVITY / under), rest = half.tied ? (hand && hand.under ? half.way * 0.13 * hand.under * part.much : 0) : Math.atan2(h[0] - s.x, h[1]) * 0.8 * smooth(half.loosen * 2.5);
+      const under = Math.max(120, long - top), w = Math.sqrt(1.5 * GRAVITY / under), rest = half.tied ? (hand && hand.under ? half.way * 0.13 * hand.under * part.much : 0) + s.flare : Math.atan2(h[0] - s.x, h[1]) * 0.8 * smooth(half.loosen * 2.5);
       s.tailSpeed += (w * w * (rest - s.tail) - 1.9 * w * s.tailSpeed - Math.max(-2500, Math.min(2500, push)) * 0.18 / under) * dt;
       s.tail += s.tailSpeed * dt;
       // pushed aside by the mouse; let go, it swings back as one line and stays
@@ -284,7 +294,7 @@
     return most;
   };
 
-  // the band as strips of triangles. Tied it goes once around the bundle, just as wide as the bundle is; untied it is a soft
+  // the band as strips of triangles. Tied it goes once around the bundle, over all its strings, with a few soft folds; untied it is a soft
   // strip of cloth that hangs over its hook at the edge
   const strip = (mesh, rows) => {                                        // rows: x, y, half width, direction across, shade, how much longer one side is
     const row = rows.map(([x, y, wide, u, v, shade, more = 0]) => [-1, 0, 1].map(t => [x + u * wide * t, y + v * wide * t + more * t, t, shade]));
@@ -296,13 +306,26 @@
       const long = (k ? 88 : 116) * size * (1 - f), strand = [];
       for (let i = 0; i <= 20; i++) {
         const t = i / 20, x = edge - way * (k ? 17 - 3 * t : 8 + 2.5 * Math.sin(t * 3.4)) * size + (k ? 1.6 : -1.2) * Math.sin(t * 5 + k) * t * size;
-        strand.push([x, tie[1] - 6 + long * t, (3.6 + 3.2 * smooth(t * 1.6)) * size, 1, 0, 2 + k, i === 20 ? (k ? -4 : 4) * size : 0]);
+        strand.push([x, tie[1] - 6 + long * t, (3.6 + 3.2 * smooth(t * 1.6)) * size, 1, 0, 2 + k * 2 + t * 0.98, i === 20 ? (k ? -4 : 4) * size : 0]);
       }
       strip(mesh, strand);
     }
     if (f <= 0) return;
-    const wide = (bundle * (0.5 - 1 / strings.length) + 2.5 * size) * f, x = edge - way * 9 + (tie[0] + pull[0] - edge + way * 9) * f, y = tie[1] + pull[1] * f;
-    for (let i = 0; i <= 16; i++) { const t = i / 8 - 1; rows.push([x + t * wide, y + (1 - t * t) * 3.5 * size, (8 - 0.8 * t * t) * size * Math.min(1, f * 2), 0, 1, t]); }
+    // it goes around every string: as wide as they are there, beads included
+    const high = 10 * size, y = tie[1] + pull[1] * f + high - 4 * size, x = edge - way * 9 + (tie[0] + pull[0] - edge + way * 9) * f, room = bundle * 0.5 + 8;
+    let left = x - bundle * 0.3, right = x + bundle * 0.3;
+    for (const s of strings) if (s.half.way === way) for (const at of [y - high + 4 * size, y, y + high]) {
+      const { p } = s;
+      let j = Math.max(1, s.hold - 4);
+      while (j < s.count - 1 && p[j * 2 + 1] < at) j++;
+      const f = Math.max(0, Math.min(1, (at - p[j * 2 - 1]) / (p[j * 2 + 1] - p[j * 2 - 1] || 1))), px = p[j * 2 - 2] + (p[j * 2] - p[j * 2 - 2]) * f;
+      left = Math.min(left, Math.max(x - room, px)); right = Math.max(right, Math.min(x + room, px));
+    }
+    const wide = ((right - left) / 2 + 4.8 * size) * f, middle = x + ((left + right) / 2 - x) * f;
+    for (let i = 0; i <= 32; i++) {
+      const t = Math.sin((i / 16 - 1) * Math.PI / 2), soft = 0.5 * Math.sin(t * 3.3 + 0.8) + 0.3 * Math.sin(t * 6.1 + 2), turn = 0.80 + 0.20 * Math.sqrt(Math.max(0, 1 - t ** 6));      // soft cloth has no ruler straight edges, and is drawn in where it turns to the back
+      rows.push([middle + t * wide, y + ((1 - t * t) * 2.4 + soft * 0.5) * size, (high - 1.6 * t * t * size + soft * 0.4 * size) * turn * Math.min(1, f * 2), 0, 1, t]);
+    }
     strip(mesh, rows);
   };
 
