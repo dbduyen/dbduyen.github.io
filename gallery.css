@@ -53,7 +53,7 @@ b { color: #8a4b62; }
 .btn:hover { color: #5e3344 !important; background: linear-gradient(180deg, #fdf4f6 0%, #f9e3e9 50%, #f5d8e0 51%, #fbecf0 100%); }
 .btn.soon::before { background: radial-gradient(circle at 35% 30%, #fff 0 15%, #d8c6e2 35%, #8f73a3 100%); }
 .need { list-style: none; margin: 0; padding: 2px 4px; }
-.need li { margin: 4px 0; }
+.need li { margin: 4px 0; padding-left: 18px; text-indent: -18px; }
 .dot { display: inline-block; width: 8px; height: 8px; margin-right: 8px; background: #eab4c3; border: 1px solid #fff; }
 .small { font-size: 13px; color: #5d6f6d; }
 .who { padding: 2px 6px; line-height: 1.5; overflow-wrap: break-word; }
@@ -70,7 +70,7 @@ b { color: #8a4b62; }
 .lead { color: #3f4847; }
 
 /* the pieces */
-#grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+#grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .card { position: relative; display: block; text-decoration: none; color: #3f4847 !important; background: rgba(255, 255, 255, 0.65);
   border: 2px outset #d9e6e4; padding: 7px; }
 .card:hover { border-color: #eab9c7; background: rgba(255, 255, 255, 0.85); }
@@ -127,5 +127,25 @@ ol li { margin: 5px 0; }
   #side .box { margin-bottom: 0; }
   #main { order: 1; }
   #credits { order: 2; }                                                 /* one column: the credits come last */
-  #grid { grid-template-columns: repeat(2, 1fr); }
+  #grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* a phone, or a tablet held upright: one toy per row (and one curtain, see curtain.js) */
+@media (max-width: 899px), (max-width: 1050px) and (orientation: portrait) {
+  #grid { grid-template-columns: minmax(0, 1fr); }
+  .card .one { min-height: 0; }
+}
+@media (min-width: 600px) and (max-width: 899px), (min-width: 600px) and (max-width: 1050px) and (orientation: portrait) {      /* wide enough: the words beside the picture */
+  .card { display: grid; grid-template-columns: 44% minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 14px; }
+  .card .shot { grid-row: 1 / span 3; }
+  .card h3 { margin-top: 4px; }
+  .card .uses { align-self: end; padding-bottom: 4px; }
+}
+@media (max-width: 560px) {
+  body { padding-top: 10px; }
+  #site { margin: 0 6px; border-radius: 16px; }
+  #head { padding: 20px 18px 18px; min-height: 0; }
+  .logo { font-size: 31px; }
+  .tag { font-size: 15px; }
+  #body { padding: 9px; gap: 11px; }
+  .panel-b { padding: 10px 11px; }
 }

@@ -8,9 +8,12 @@
 // moves is only where it is held, how far it leans and how its lower end trails behind, all heavy and damped.
 // Where the mouse is, the strings are held aside, so that one can see and press what lies behind them.
 // When everything is at rest nothing is drawn any more.
+// On a narrow window (a phone, or a tablet held upright) there is only one curtain: it hangs across the whole width, from left to
+// right, and is tied on the right.
 (() => {
   const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const NODE = 28, GRAVITY = 3200, SLACK = 0.015, PINCH = 0.76, STEP = 1 / 120, TURNS = 8;
+  const narrow = window.matchMedia('(max-width: 899px), (max-width: 1050px) and (orientation: portrait)');      // the same as in gallery.css
   const canvas = document.createElement('canvas');
   canvas.id = 'curtain';
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, premultipliedAlpha: true });
@@ -22,7 +25,7 @@
     hook.className = 'curtain-tie';
     hook.type = 'button';
     if (!still) document.body.appendChild(hook);
-    return { way, hook, tie: [0, 0], tied: true, hand: [0, 0], pull: [0, 0], speed: [0, 0], held: false, gather: 1, loosen: 1, grab: null };
+    return { way, hook, on: true, tie: [0, 0], tied: true, hand: [0, 0], pull: [0, 0], speed: [0, 0], held: false, gather: 1, loosen: 1, grab: null };
   });
 
   const SUN = `
@@ -132,13 +135,16 @@
 
   const place = h => {                                                   // the part of the window where the ribbon can be taken
     const wide = h.tied ? Math.round(bundle + (W < 700 ? 22 : 56)) : 44;
-    Object.assign(h.hook.style, { left: (h.way > 0 ? W - wide : 0) + 'px', top: Math.round(h.tie[1] - 40) + 'px', width: wide + 'px' });
+    Object.assign(h.hook.style, { display: h.on ? '' : 'none', height: (W < 700 ? 110 : 190) + 'px', left: (h.way > 0 ? W - wide : 0) + 'px', top: Math.round(h.tie[1] - 40) + 'px', width: wide + 'px' });
   };
   const build = () => {
     W = document.documentElement.clientWidth; H = window.innerHeight;
     const dpr = Math.min(2, window.devicePixelRatio || 1), small = W < 700, room = Math.max(0, (W - 1140) / 2);
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    Object.assign(canvas.style, { width: W + 'px', height: H + 'px' });    // it keeps its shape when a phone hides its address bar
     gl.viewport(0, 0, canvas.width, canvas.height);
+    const one = narrow.matches;
+    halves[0].on = !one;
     size = small ? 0.8 : 1;
     bundle = small ? 26 : Math.max(36, Math.min(58, room * 0.4));
     const n = 2 * Math.max(7, Math.round(W / (small ? 36 : 56)));
@@ -148,7 +154,7 @@
     for (const h of halves) { h.tied = true; h.gather = h.loosen = 1; h.hand = [0, 0]; h.pull = [0, 0]; h.speed = [0, 0]; }      // measured tied; an open half is opened again below
     strings = [];
     for (let i = 0; i < n; i++) {
-      const x = (i + 0.5) / n * W , e = Math.min(i, n - 1 - i), h = halves[i < n / 2 ? 0 : 1], { way, tie } = h, u = Math.abs(2 * x / W - 1);   // u: 0 in the middle, 1 at the edge
+      const x = (i + 0.5) / n * W, e = one ? n - 1 - i : Math.min(i, n - 1 - i), h = halves[!one && i < n / 2 ? 0 : 1], { way, tie } = h, u = one ? x / W : Math.abs(2 * x / W - 1);   // u: 0 where the curtain is furthest from its tie, 1 at the edge
       const at = [tie[0] + way * (u - 0.5) * bundle * PINCH, tie[1]];                // drawn together by the ribbon, and only there
       // the wire: a little longer than the way to the tie, the more so the more it leans
       const reach = Math.hypot(at[0] - x, at[1]), tight = reach * (1 + SLACK * ((at[0] - x) / reach) ** 2), hold = Math.max(3, Math.round(tight / NODE)), unit = tight / hold;
@@ -338,7 +344,7 @@
       nodes[o + (cols - 1) * 2] = ((s.turn % TURNS) + TURNS) % TURNS;
     }
     const mesh = [];
-    halves.forEach(h => band(mesh, h));
+    for (const h of halves) if (h.on) band(mesh, h);
     gl.bindBuffer(gl.ARRAY_BUFFER, clothBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh), gl.DYNAMIC_DRAW);
     gl.activeTexture(gl.TEXTURE0);
