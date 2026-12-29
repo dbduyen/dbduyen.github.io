@@ -3,6 +3,7 @@
 // fly off on the breath and drift on the air; then they gather into a galloping horse drawn in characters,
 // which runs off to the right while characters peeling off its tail turn back into seeds. Let go of a flower
 // and it falls; the garden grows a new one in its place.
+// The wind you hear is the flowers themselves: the more they sway, the more it rustles, never more than a breeze.
 // Key 1 resets the garden, key 2 blows (to try it without a microphone).
 // Units: picture height = 1, origin at the centre, y up.
 import { Page } from '../lib/page.js';
@@ -36,6 +37,8 @@ const STRIP = 0.7;              // share of a garden head's seeds blown off per 
 const GARDEN_SEEDS = 20;        // seeds that fly from one garden head
 const REFILL = [4.0, 5.0];      // a bare garden head starts to fill again after this many seconds, and is full after that many more
 const GUST = 0.07;              // how far the passing gusts bend the flowers
+const RUSTLE = { still: 0.015, most: 0.20, soft: 0.07, loud: 0.50, dull: 2200, bright: 5500, air: 0.3 };   // sway of the flowers (radians per second) from
+                                // almost still to blown at, how loud and how bright (Hz) the wind in them is then, and how much air is in it
 const RUN = 9.0;                // longest the horse gallops before it is gone
 const HORSE_H = 0.62;           // height of the horse frame (picture heights)
 const GALLOP_FPS = 16;          // 12 frames are one stride: 1.3 strides a second
@@ -87,6 +90,54 @@ class Mic {
     const lag = rms > this.level ? 0.03 : 0.25;
     this.level += (rms - this.level) * (1 - Math.exp(-dt / lag));
     return this.level;
+  }
+}
+
+// the wind in the grass: rustling stems and soft air, once for the left half of the garden and once for the right, each as strong as the
+// flowers there sway. It swells quickly enough to follow them and dies down slowly. Nothing below 600 Hz: the microphone
+// listens for a breath down there and must not take the wind for one.
+class Breeze {
+  constructor(sound) {
+    this.sound = sound; this.on = false; this.u = [0, 0];
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.hush(); });
+  }
+  start() {
+    const { ctx, buffers, out } = this.sound;
+    const thin = [0, 1].map(() => { const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 600; return f; });
+    thin[0].connect(thin[1]).connect(out);
+    this.sides = [-0.65, 0.65].map((pan, i) => {
+      const soft = ctx.createBiquadFilter(), air = ctx.createGain(), g = ctx.createGain(), p = ctx.createStereoPanner();
+      soft.type = 'lowpass';
+      soft.Q.value = 0.3;
+      air.gain.value = RUSTLE.air;
+      g.gain.value = 0;
+      p.pan.value = pan;
+      soft.connect(g).connect(p).connect(thin[0]);
+      air.connect(soft);
+      for (const [name, rate, to] of [['grass', [1, 0.93][i], soft], ['air', [1.9, 1.7][i], air]]) {      // the air a little higher than recorded
+        const src = ctx.createBufferSource();
+        src.buffer = buffers[name];
+        src.loop = true;
+        src.playbackRate.value = rate;
+        src.connect(to);
+        src.start(0, src.buffer.duration * [0.1, 0.6][i]);
+      }
+      return { soft, g };
+    });
+    this.on = true;
+  }
+  hush() { if (this.on) for (const { g } of this.sides) g.gain.setTargetAtTime(0, this.sound.ctx.currentTime, 0.2); }
+  follow(sway, dt) {                                     // sway: left and right, radians per second
+    const { ctx } = this.sound;
+    if (ctx.state !== 'running' || document.hidden) return;
+    if (!this.on) this.start();
+    sway.forEach((v, i) => {
+      const goal = clampv((v - RUSTLE.still) / (RUSTLE.most - RUSTLE.still), 0, 1) ** 0.6;
+      this.u[i] += (goal - this.u[i]) * (1 - Math.exp(-dt / (goal > this.u[i] ? 0.45 : 1.3)));
+      const u = this.u[i], { soft, g } = this.sides[i];
+      g.gain.setTargetAtTime(RUSTLE.soft + (RUSTLE.loud - RUSTLE.soft) * u, ctx.currentTime, 0.08);
+      soft.frequency.setTargetAtTime(RUSTLE.dull * (RUSTLE.bright / RUSTLE.dull) ** u, ctx.currentTime, 0.08);
+    });
   }
 }
 
@@ -194,7 +245,7 @@ const page = new Page({
     'Press 1 to reset the garden, or 2 to blow without a microphone.',
   ],
   track: { hands: true, numHands: 2, face: true, handConf: 0.2 },
-  credits: 'Horse cut out of Eadweard Muybridge\u2019s galloping horse photographs, Animal Locomotion plate 624 (1887), public domain, via Wikimedia Commons. Characters set in Courier New Bold.',
+  credits: 'Horse cut out of Eadweard Muybridge\u2019s galloping horse photographs, Animal Locomotion plate 624 (1887), public domain, via Wikimedia Commons. Characters set in Courier New Bold. Rustle made from "HandsOnConcreteWithDirt" by prozaciswack (https://freesound.org/s/82723/), CC0.',
 });
 
 page.run(async pg => {
@@ -222,6 +273,8 @@ page.run(async pg => {
   const view = camera({ t: [0, 0, 5], ortho: 1, aspect: ASP, near: 0.1, far: 1000 });
   const mic = new Mic(pg.sound.ctx);
   let micAsked = false;
+  await Promise.all([pg.sound.load('grass', '../ascii_hands/sand.m4a'), pg.sound.load('air', '../dragon/wind.flac')]);
+  const breeze = new Breeze(pg.sound);
 
   const ftex = new Float32Array((N + 1) * 4 * 4);
   const stex = new Float32Array(GRID_N * GRID_N * 4);
@@ -292,10 +345,14 @@ page.run(async pg => {
     return Math.max(lips * 0.9, m * ss(0.06, 0.2, pk));  // the mic counts with lips even a little rounded (talking is flat)
   };
 
+  const lean = (f, t, wind) => {                       // how far a garden flower leans now, radians
+    const gust = 0.6 * Math.sin(f.x * 1.4 - t * 0.9) + 0.4 * Math.sin(f.x * 3.3 - t * 1.7 + 1.0);   // waves of wind crossing the garden
+    return [f.lean + GUST * gust + 0.02 * Math.sin(t * 1.3 + f.ph) + wind * 0.14 * Math.sin(t * 2.7 + f.ph * 1.3), gust];
+  };
+
   const flower = (f, t, wind) => {
     // head, stem control point and base of a garden flower (a picked one keeps a short broken stem)
-    const gust = 0.6 * Math.sin(f.x * 1.4 - t * 0.9) + 0.4 * Math.sin(f.x * 3.3 - t * 1.7 + 1.0);   // waves of wind crossing the garden
-    const a = f.lean + GUST * gust + 0.02 * Math.sin(t * 1.3 + f.ph) + wind * 0.14 * Math.sin(t * 2.7 + f.ph * 1.3);
+    const [a, gust] = lean(f, t, wind);
     let grow = 1;
     if (f.state === 1 || f.state === 2) grow = 0.32;
     else if (f.state === 3) grow = 0.32 + 0.68 * ss(0, 1, f.t / REGROW);
@@ -591,6 +648,22 @@ page.run(async pg => {
     upload(tex.seeds, stex);
   };
 
+  const listen = (dt, t) => {                          // how much the flowers sway on the left and on the right; near ones count more
+    const sum = [0, 0], all = [0, 0], gone = Math.max(t - (S.heard ?? t), 1e-3);
+    S.heard = t;
+    const add = (x, much, v) => {
+      const right = clampv(x / ASP + 0.5, 0, 1);
+      [1 - right, right].forEach((k, i) => { sum[i] += k * much * Math.min(v, 0.6); all[i] += k * much; });
+    };
+    for (const f of S.fl) {
+      const [a] = lean(f, t, S.blow);
+      if (f.leant !== undefined) add(f.x, f.s, Math.abs(a - f.leant) / gone);
+      f.leant = a;
+    }
+    if (S.held) add(S.held.pt[0], 12, 0.25 * Math.abs(S.held.thv));      // the one in your hand
+    breeze.follow(sum.map((v, i) => v / Math.max(all[i], 1e-6)), dt);
+  };
+
   const step = (dt, now) => {
     const keys = [!!pg.keys['1'], !!pg.keys['2']];
     if (keys[0] && !S.keys[0]) reset();
@@ -692,6 +765,7 @@ page.run(async pg => {
     }
     horseStep(dt, now);
     seedsStep(dt, now);
+    listen(dt, now);
     write(now);
   };
 

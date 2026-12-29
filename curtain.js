@@ -208,8 +208,12 @@
         for (const r of [5.6, 7.2, 9]) { drop(a + r * size * 2 - 5, r * size); a += r * size * 4 - 3; small1(a); a += gap; }
         row += 290 * size;
       }
-      drop(Math.min(end - 14 * size, a + 10 * size), 8.6 * size);
-      for (let j = 0; j < s.count - 1; j++) glow.push(i, (j + 0.5) * NODE, 1.0, 2, NODE / 2, 0);
+      const last = Math.min(end - 14 * size, a + 10 * size);
+      drop(last, 8.6 * size);
+      for (let from = 0; from < last; from += NODE) {                     // the wire ends inside the last drop
+        const to = Math.min(from + NODE, last);
+        glow.push(i, (from + to) / 2, 1.0, 2, (to - from) / 2, 0);
+      }
     }
     const k = strings.length;
     cols = Math.max(...strings.map(s => s.count)) + 1;

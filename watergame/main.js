@@ -1,6 +1,6 @@
 // The water ring toss game. Pinching thumb and index together presses a button: a hand on the left of the picture
 // presses the left button, on the right the right one. Each press pumps a jet of water up from that side; the rings
-// tumble, sink slowly and can land on the two pegs. Everything is written into a small texture the game shader draws.
+// tumble, sink slowly and can land on the two pegs. A press beeps like the key of an old phone. Everything is written into a small texture the game shader draws.
 import { Page } from '../lib/page.js';
 import { topShader, pass, texture, upload, imageTexture, target, makeBlur, normal, poisson, shuffle } from '../lib/gl.js';
 import { GAME, MIST } from './shaders.js';
@@ -17,6 +17,7 @@ const SWIRL = 0.42;           // the swirl a press sets off in its half of the t
 const FLAT = 1.0;             // how fast a sinking ring turns flat (per second)
 const FORCE = [0.6, 1.15];    // push of a slow squeeze and of a quick snap, part of PUMP
 const FLOOR = 0.8;            // the swirl between the jet and the wall, part of PUMP
+const BEEP = 0.5;             // how loud a pressed button beeps
 const PUMP_LONG = 0.9;        // seconds one press keeps pushing
 const NOZZLE = [0.2, 0.8];    // the two jets at the bottom, part of the tank width
 const LEAN = 0.2;             // how much a jet leans toward the middle as it rises
@@ -50,7 +51,7 @@ const page = new Page({
     'Each press shoots a jet of water. Try to land all 14 rings on the two pegs.',
   ],
   track: { hands: true, numHands: 2 },
-  credits: 'Pictures from Pixabay (Pixabay Content License): sea 8959736, aquarium fish 284551, school of fish 2817329, rainbow colours 5324147, dolphins 906175, fish 1331812, 1331813, 1331807, 1331816, 1332205, 1332198, 9202567, 159645, 2027751, 5567484, splash 6668699.',
+  credits: 'Pictures from Pixabay (Pixabay Content License): sea 8959736, aquarium fish 284551, school of fish 2817329, rainbow colours 5324147, dolphins 906175, fish 1331812, 1331813, 1331807, 1331816, 1332205, 1332198, 9202567, 159645, 2027751, 5567484, splash 6668699. Button beep: "celular click" by milton. (https://freesound.org/s/244437/), CC0.',
 });
 
 page.run(async pg => {
@@ -64,6 +65,7 @@ page.run(async pg => {
   const rtGame = target(gl, 1280, 720);
   const blur = makeBlur(gl, 1280, 720, { preshrink: 1 });
 
+  await pg.sound.load('key', 'key.flac');
   const S = { time: 0, hands: [], handFrame: -1, pinched: [false, false], press_t: [-9, -9], open_t: [0, 0], force: [1, 1],
     win_t: null, bubbles: [], seg: new Map(), data: new Float32Array(8 * 64 * 4) };
 
@@ -114,6 +116,7 @@ page.run(async pg => {
         const took = S.time - S.open_t[side];
         S.force[side] = FORCE[1] - (FORCE[1] - FORCE[0]) * Math.min(1, Math.max(0, (took - 0.08) / 0.45));
         spray(side);
+        pg.sound.play('key', { gain: BEEP, pan: side ? 0.35 : -0.35 });
       } else if (S.pinched[side] && gap > PINCH[1]) S.pinched[side] = false;
     }
   };

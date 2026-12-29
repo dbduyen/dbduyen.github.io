@@ -15,6 +15,7 @@ const SIDE_ON = 0.3;         // side on: the shoulders look narrower than this s
 const LOST = 2.0;            // seconds without a body before the wings fold away
 const GROW = 1.0;            // seconds for the wings to grow out
 const BEAT = 0.6;            // wing beats a second
+const FLAP = 0.6;            // how loud a wing beat is
 const SIZE = 3.47;           // each wing, top to feather tips, in torso lengths: as long as you are tall
 const BACK = 0.12;           // wing roots this many torso lengths behind the middle of your body
 const DROP = [0.8, 0.35];    // chance a downstroke drops one feather, chance it drops a second one
@@ -74,7 +75,7 @@ const page = new Page({
     'Press 1 to hide the wings or grow them again.',
   ],
   track: { hands: false, face: true, pose: true, poseConf: 0.335 },
-  credits: 'Models (Sketchfab, CC BY 4.0), adapted for this piece: "Angel-wings" by Nobby76; the falling feather from "Feather 3d - pluma -" by vmmaniac.',
+  credits: 'Models (Sketchfab, CC BY 4.0), adapted for this piece: "Angel-wings" by Nobby76; the falling feather from "Feather 3d - pluma -" by vmmaniac. Wing beats: "Dragon Flap" by VishwaJai (OpenGameArt), CC0, reworked.',
 });
 
 page.run(async pg => {
@@ -88,9 +89,11 @@ page.run(async pg => {
     feather: matShader(gl, SH.FEATHER_VERTEX, SH.WING_PIXEL, { colorBuffers: MB, instancing: true }),
   };
   const M = {};
+  const flap = pg.sound.load('flap', '../dragon/flap.m4a');            // the dragon's wing beat
   await Promise.all(['wing_feathers', 'wing_base', 'feather'].map(async n => {
     M[n] = mesh(gl, await loadMesh('models/' + n + (n === 'feather' ? '.bin' : '.pak')));
   }));
+  await flap;
   const img = (f, o) => imageTexture(gl, 'models/' + f, o);
   const tex = {
     wingColor: await img('wing_feathers_color.webp', { filter: 'nearest' }),
@@ -696,6 +699,10 @@ page.run(async pg => {
     S.grow = clampv(S.grow + (S.grown ? dt / GROW : -dt / 0.6), 0, 1);
     const oldPh = S.phase;
     S.phase = (S.phase + dt * BEAT * 2 * Math.PI) % (2 * Math.PI);
+    if (S.grow > 0.25 && oldPh < Math.PI / 2 && Math.PI / 2 <= S.phase) {   // the wings start down: the rush of air is loudest halfway
+      const at = S.place ? clampv(S.place[0] / W * 2 - 1, -1, 1) : 0;
+      pg.sound.play('flap', { gain: FLAP * smooth01(S.grow) * rand(0.85, 1), rate: rand(0.94, 1.04), pan: at * 0.6 });
+    }
     if (S.grow > 0.95 && oldPh < Math.PI && Math.PI <= S.phase && Math.random() < DROP[0]) {   // the middle of a downstroke
       drop();
       if (Math.random() < DROP[1]) drop();
