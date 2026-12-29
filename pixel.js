@@ -23,6 +23,18 @@ const GREETINGS = [
   'stay a little, there is no rush',
   'write back when you can',
   'thank you for coming by',
+  'wish you were here by the water',
+  'the sea says hello too',
+  'the tea is still warm',
+  'i kept the light on for you',
+  'i hope something made you smile today',
+  'send my love to your hometown',
+  'may your summer never really end',
+  'call someone you miss tonight',
+  'good night, wherever you are',
+  'until next time, from nha trang',
+  'you had me at the first night we met',
+  'no mud, no lotus',
 ];
 const big = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--big')) || 1;
 const drawn = (text, size) => {                                          // the drawing of one line
