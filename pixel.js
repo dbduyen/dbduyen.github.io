@@ -10,7 +10,8 @@ const LETTERS = {
   s: '...../...../.####/#..../.###./....#/####.', t: '.#../.#../####/.#../.#../.#../..##', u: '...../...../#...#/#...#/#...#/#..##/.##.#',
   v: '...../...../#...#/#...#/#...#/.#.#./..#..', w: '...../...../#...#/#...#/#.#.#/#.#.#/.#.#.', x: '...../...../#...#/.#.#./..#../.#.#./#...#',
   y: '...../...../#...#/#...#/#...#/#...#/.####/....#/.###.', z: '...../...../#####/...#./..#../.#.../#####',
-  '/': '....#/...#./...#./..#../.#.../.#.../#....', ',': '../../../../../../.#/.#/#.', '.': '././././././#',
+  '/': '....#/...#./...#./..#../.#.../.#.../#....', ',': '../../../../../../.#/.#/#.', '.': '././././././#', '-': '..../..../..../..../####', '\u00a0': '...',
+  T: '#####/..#../..#../..#../..#../..#../..#..', N: '#...#/##..#/#.#.#/#..##/#...#/#...#/#...#', H: '#...#/#...#/#...#/#####/#...#/#...#/#...#',
 };
 const GREETINGS = [
   'from nha trang, with love',
@@ -34,9 +35,8 @@ const GREETINGS = [
   'good night, wherever you are',
   'until next time, from nha trang',
   'you had me at the first night we met',
-  'no mud, no lotus',
+  'no mud, no lotus -\u00a0Thich\u00a0Nhat\u00a0Hanh',                     // spaces that never break: a name stays on one line
 ];
-const SOURCES = { 'no mud, no lotus': 'by thích nhất hạnh' };              // whose words they are, in small letters beside the line
 const big = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--big')) || 1;
 const drawn = (text, size) => {                                          // the drawing of one line
   const dot = Math.round(size * big) / big;                              // whole pixels on the screen, so the dots stay even
@@ -49,13 +49,13 @@ const drawn = (text, size) => {                                          // the 
     }
     return `<svg viewBox="0 0 ${x - 1} 9" width="${(x - 1) * dot}" height="${9 * dot}" shape-rendering="crispEdges"><path fill="currentColor" d="${d}"/></svg>`;
   });
-  return `<b aria-hidden="true" style="gap:${2 * dot}px ${5 * dot}px">${words.join('')}${SOURCES[text] ? `<small>${SOURCES[text]}</small>` : ''}</b>`;
+  return `<b aria-hidden="true" style="gap:${2 * dot}px ${5 * dot}px">${words.join('')}</b>`;
 };
 for (const p of document.querySelectorAll('.pixel')) {
   const greet = p.classList.contains('greet'), lines = greet ? GREETINGS : [p.textContent];
   p.innerHTML = '<span></span>' + lines.map(text => drawn(text, p.dataset.dot)).join('');
   const show = n => {                                                    // all greetings lie on top of each other and one is seen, so the page never jumps
-    p.firstChild.textContent = lines[n] + (SOURCES[lines[n]] ? ', ' + SOURCES[lines[n]] : '');
+    p.firstChild.textContent = lines[n];
     [...p.querySelectorAll('b')].forEach((b, i) => b.classList.toggle('on', i === n));
   };
   let now = greet ? Math.floor(Math.random() * lines.length) : 0;        // starts anywhere in the list, then goes on in its order
