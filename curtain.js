@@ -7,7 +7,8 @@
 // line. It knows three movements only: it comes down, it is tied up again, and it makes room for the mouse. From the top to where it is held (the tie, or the mouse) it runs almost straight, below that it hangs down. What
 // moves is only where it is held, how far it leans and how its lower end trails behind, all heavy and damped.
 // Where the mouse is, the strings are held aside, so that one can see and press what lies behind them.
-// When everything is at rest nothing is drawn any more.
+// When everything is at rest nothing is drawn any more, and nothing is heard.
+// Strings that move clack softly: the sound follows their own speed, so it does not matter what moved them.
 // On a narrow window (a phone, or a tablet held upright) there is only one curtain: it hangs across the whole width, from left to
 // right, and is tied on the right.
 (() => {
@@ -131,7 +132,7 @@
   const shake = n => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };   // the same curtain on every visit
   const smooth = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
   let W = 0, H = 0, strings = [], bundle = 0, size = 1, many = 0, cols = 0, nodes = new Float32Array(0), awake = true;
-  const part = { x: 0, y: 0, to: [0, 0], on: false, rush: 0, much: 0 };      // the mouse holds the strings aside; much: 0 to 1, slowly; rush: 1 while it flies past, which hardly moves them
+  const part = { x: 0, y: 0, to: [0, 0], on: false, rush: 0, much: 0, near: false, low: 0 };      // the mouse holds the strings aside; much: 0 to 1, slowly; rush: 1 while it flies past, which hardly moves them; near and low: the same for what hangs under a ribbon, which also gives way when the mouse is on the ribbon
 
   // a small note beside the right ribbon only, like the assistants of old: it types two words, and is gone once somebody has
   // let a curtain down and tied it again. It can be pressed too
@@ -277,7 +278,7 @@
     if (best > reach) return null;
     const a = Math.max(0, m - 1) * 2, b = Math.min(n - 1, m + 1) * 2, x = near[b] - near[a], y = near[b + 1] - near[a + 1], l = Math.hypot(x, y) || 1;
     const across = ((near[m * 2] - part.x) * y - (near[m * 2 + 1] - part.y) * x) / l, spot = Math.max(50, m * s.unit);
-    if (half.tied && m > s.hold) return W > 1240 ? null : { under: smooth(1 - Math.abs(across) / reach) };      // the part under the tie stays together: only where it hangs over the page does it make room, all to the edge
+    if (half.tied && m > s.hold) return W > 1240 || !part.on ? { under: 0.5 * smooth(1 - Math.abs(across) / (bundle * 1.3)) } : { under: smooth(1 - Math.abs(across) / reach) };      // the part under the tie stays together: where it hangs over the page it makes room, all to the edge; beside the page it only gives way a little when it is touched
     return { spot: half.tied ? Math.min(spot, s.top - 40) : spot, off: (across < 0 ? -1 : 1) * Math.min(open * smooth(1 - Math.abs(across) / reach), spot * 0.5) };
   };
   // one moment of time. A swing: pulled to its place with strength w * w, and slowed down (still: 1 = it never swings past)
@@ -286,6 +287,8 @@
     part.rush *= 1 - dt * 3;
     part.much += ((part.on ? 1 - 0.85 * part.rush : 0) - part.much) * Math.min(1, dt * (part.on ? 4 : 3));
     if (part.much < 0.002 && !part.on) part.much = 0;
+    part.low += ((part.near ? 1 - 0.85 * part.rush : 0) - part.low) * Math.min(1, dt * (part.near ? 4 : 3));
+    if (part.low < 0.002 && !part.near) part.low = 0;
     for (const [c, i] of [['x', 0], ['y', 1]]) part[c] += (part.to[i] - part[c]) * Math.min(1, dt * 7);
     for (const h of halves) {
       if (h.gather < 1) h.gather = Math.min(1, h.gather + dt / 2.6);
@@ -311,9 +314,9 @@
       h[0] = x; h[1] = y; v[0] = vx; v[1] = vy;
       s.grip += ((half.tied ? 1 : 0) - s.grip) * Math.min(1, dt * 4);
       s.bend += ((half.tied && half.gather > 0.5 ? 28 : 400) - s.bend) * Math.min(1, dt * 2.5);
-      const hand = part.much > 0 ? aside(s) : null;
+      const hand = part.much > 0 || part.low > 0 ? aside(s) : null;
       // the lower part: a heavy pendulum that trails a little behind; let go, it stays in line with the rest
-      const under = Math.max(120, long - top), w = Math.sqrt(1.5 * GRAVITY / under), rest = half.tied ? (hand && hand.under ? half.way * 0.13 * hand.under * part.much : 0) + s.flare : Math.atan2(h[0] - s.x, h[1]) * 0.8 * smooth(half.loosen * 2.5);
+      const under = Math.max(120, long - top), w = Math.sqrt(1.5 * GRAVITY / under), rest = half.tied ? (hand && hand.under ? half.way * 0.13 * hand.under * part.low : 0) + s.flare : Math.atan2(h[0] - s.x, h[1]) * 0.8 * smooth(half.loosen * 2.5);
       s.tailSpeed += (w * w * (rest - s.tail) - 1.9 * w * s.tailSpeed - Math.max(-2500, Math.min(2500, push)) * 0.18 / under) * dt;
       s.tail += s.tailSpeed * dt;
       // pushed aside by the mouse; let go, it swings back as one line and stays
@@ -326,8 +329,49 @@
       most = Math.max(most, Math.abs(vx * dt), Math.abs(vy * dt), Math.abs(s.offSpeed * dt), Math.abs(s.tailSpeed * dt * under));
       s.spin += ((s.offSpeed + vx) * dt * 0.012 - s.spin) * 0.05;       // a swinging string also turns its beads
       s.turn += s.spin;
+      s.fast = Math.hypot(vx, vy, s.offSpeed) + Math.abs(s.tailSpeed) * under;      // pixels per second
     }
     return most;
+  };
+
+  // the sound: single clacks out of a recording of a bead curtain, sixteen of them one after the other in one small file. A string that
+  // moves lets them be heard, the faster the more often and the louder, on the side where it hangs. A browser allows sound
+  // only after the first click on the page
+  const CLACK = { from: 3, full: 260, often: 5, most: 45, loud: 0.4, slot: 0.12, kinds: 16 };      // speed (pixels per second) of the softest and the loudest, clacks a second of one string and of all
+  const sound = { ctx: null, beads: null, sides: [], sleep: 0, free: false };      // free: the browser lets it be heard
+  const hear = () => {
+    if (!sound.beads) return;
+    clearTimeout(sound.sleep);
+    if (sound.free && sound.ctx.state === 'suspended') sound.ctx.resume();
+  };
+  const loadSound = async () => {
+    try {
+      const file = await fetch('curtain_beads.flac');
+      if (!file.ok) return;
+      const ctx = sound.ctx = new (window.AudioContext || window.webkitAudioContext)(), soft = ctx.createBiquadFilter();
+      ctx.onstatechange = () => { if (ctx.state === 'running') sound.free = true; };
+      soft.type = 'lowpass'; soft.frequency.value = 7500; soft.Q.value = 0.3;
+      soft.connect(ctx.destination);
+      sound.sides = [-0.8, -0.4, 0, 0.4, 0.8].map(x => { const p = ctx.createStereoPanner(); p.pan.value = x; p.connect(soft); return p; });
+      sound.beads = await ctx.decodeAudioData(await file.arrayBuffer());
+      for (const what of ['pointerdown', 'pointerup', 'touchend', 'keydown']) window.addEventListener(what, () => { if (awake || !sound.free) ctx.resume(); }, { passive: true, capture: true });
+    } catch (_) { sound.beads = null; }                                    // no sound then: the curtain hangs there all the same
+  };
+  const clatter = dt => {
+    const { ctx, beads, sides } = sound;
+    if (!beads || ctx.state !== 'running' || document.hidden) return;
+    let all = 0;
+    for (const s of strings) { s.loud = smooth((s.fast - CLACK.from) / (CLACK.full - CLACK.from)) ** 0.5; all += s.loud * CLACK.often; }
+    const less = Math.min(1, CLACK.most / (all || 1));
+    for (const s of strings) {
+      if (Math.random() > s.loud * CLACK.often * less * dt) continue;
+      const src = ctx.createBufferSource(), g = ctx.createGain(), drop = Math.random() < 0.25;
+      src.buffer = beads;
+      src.playbackRate.value = drop ? 1 + 0.25 * Math.random() : 1.35 + 0.55 * Math.random();      // the small beads clack higher than the drops
+      g.gain.value = CLACK.loud * (0.2 + 0.8 * s.loud) * (0.35 + 0.65 * Math.random());
+      src.connect(g).connect(sides[Math.max(0, Math.min(4, Math.floor(s.h[0] / W * 5)))]);
+      src.start(ctx.currentTime + Math.random() * 0.03, Math.floor(Math.random() * CLACK.kinds) * CLACK.slot, CLACK.slot);
+    }
   };
 
   // the band as strips of triangles. Tied it goes once around the bundle, over all its strings, with a few soft folds; untied it is a soft
@@ -394,12 +438,13 @@
     let most = 0;
     while (owed >= STEP) { most = Math.max(most, step(STEP)); owed -= STEP; }
     rest = most < 0.02 && most >= 0 && halves.every(h => h.gather >= 1 && h.loosen >= 1 && !h.held) ? rest + dt : 0;
-    if (rest > 0.5) { awake = false; rest = 0; }
+    clatter(dt);
+    if (rest > 0.5) { awake = false; rest = 0; if (sound.beads) { clearTimeout(sound.sleep); sound.sleep = setTimeout(() => sound.ctx.suspend(), 1500); } }
     draw();
     running = awake;
     if (running) requestAnimationFrame(frame);
   };
-  const wake = () => { awake = true; if (!running && !still) { running = true; last = performance.now(); requestAnimationFrame(frame); } };
+  const wake = () => { awake = true; hear(); if (!running && !still) { running = true; last = performance.now(); requestAnimationFrame(frame); } };
   const name = h => { h.hook.title = h.tied ? 'pull to close the curtain' : 'tie the curtain'; h.hook.setAttribute('aria-label', h.hook.title); h.hook.classList.toggle('tied', h.tied); place(h); };
   const keep = h => { for (const s of strings) if (s.half === h) s.from = s.h.slice(); };      // where the tie takes them from
   const open = h => { if (h === note.h) say('tie me back', 3000); keep(h); h.tied = false; h.hand = [0, 0]; h.loosen = 0; h.gather = 1; name(h); wake(); };
@@ -462,16 +507,17 @@
       if (at) part.rush = Math.min(1, part.rush + Math.hypot(x - at[0], y - at[1]) / 500);
       at = [x, y];
       if (part.much < 0.05) { part.x = x; part.y = y; }
-      part.to = [x, y]; part.on = !halves.some(h => h.held) && !onTie(x, y);
+      part.to = [x, y]; part.near = !halves.some(h => h.held); part.on = part.near && !onTie(x, y);
       wake();
     };
     window.addEventListener('mousemove', e => moved(e.clientX, e.clientY), { passive: true });
     window.addEventListener('touchstart', e => { clearTimeout(later); at = [e.touches[0].clientX, e.touches[0].clientY]; }, { passive: true });
     window.addEventListener('touchmove', e => moved(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
-    const away = () => { at = null; part.on = false; wake(); };
+    const away = () => { at = null; part.on = part.near = false; wake(); };
     window.addEventListener('touchend', () => { clearTimeout(later); later = setTimeout(away, 1500); }, { passive: true });      // a finger is gone: leave time to look
     document.addEventListener('mouseleave', away);
     wake();
+    if (document.readyState === 'complete') loadSound(); else window.addEventListener('load', loadSound);      // last of all
   };
   let tries = 0;
   picture.onerror = () => { if (tries++ < 4) setTimeout(() => { picture.src = 'img/curtain_beads.webp?again=' + tries; }, 1500 * tries); };      // a weak connection: ask again
