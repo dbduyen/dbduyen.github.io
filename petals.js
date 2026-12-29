@@ -144,5 +144,7 @@
     for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     requestAnimationFrame(frame);
   };
+  let tries = 0;
+  img.onerror = () => { if (tries++ < 4) setTimeout(() => { img.src = 'img/lotus_petals.jpg?again=' + tries; }, 1500 * tries); };
   img.src = 'img/lotus_petals.jpg';
 })();

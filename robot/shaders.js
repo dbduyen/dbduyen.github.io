@@ -489,6 +489,7 @@ uniform sampler2D sColor;
 uniform sampler2D sNormal;
 uniform sampler2D sMR;
 uniform vec4 uDeco;    // x 0 plain, 1 the back of the hand, 2 the forearm (lames and cuff)
+uniform vec2 uScreen;  // the size of the picture, in pixels
 in Robot { vec3 world; vec3 nrm; vec3 local; vec3 lnrm; vec2 sc; vec2 rv; vec2 uv; float pk; } iRobot;
 layout(location = 0) out vec4 fragColor[TD_NUM_COLOR_BUFFERS];  // 0 the picture, 1 what glows (nothing here)
 
@@ -627,7 +628,7 @@ void main() {
 		col = mix(paint, chromeCol, smoothstep(0.15, 0.5, metal + lum * 0.5));
 	}
 	if (gem > 0.0) {                                                       // clear crystal: the room bent through it, sparks
-		vec2 uv = gl_FragCoord.xy / vec2(textureSize(sEnv, 0)) + (N.xy - N0.xy) * 0.06;
+		vec2 uv = gl_FragCoord.xy / uScreen + (N.xy - N0.xy) * 0.06;
 		vec3 through = textureLod(sEnv, clamp(uv, 0.0, 1.0), 0.0).rgb;
 		vec3 glass = through * vec3(0.9, 0.97, 1.05) * 1.1 + chrome(R) * 0.35 * (0.3 + fres) + spark * 3.0;
 		col = mix(col, glass, gem);

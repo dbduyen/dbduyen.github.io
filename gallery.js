@@ -8,7 +8,6 @@ const PIECES = [
   { dir: 'dandelion', name: 'dandelion horses', one: 'pick a dandelion and blow on it. the seeds fly off and turn into a horse made of letters that gallops away.', uses: 'hands + face + mic', ready: true },
   { dir: 'bamboo_curtain', name: 'bamboo curtain', one: 'a painted bamboo bead curtain hangs in front of you. sweep it aside, grab a handful and let it swing back.', uses: 'hands', ready: true },
   { dir: 'ascii_hands', name: 'ascii letter cloud', one: 'you, drawn in letters, with lines from truyện kiều scrolling through. your fingers brush the letters away like dust.', uses: 'hands', ready: true },
-  { dir: 'snowtree', name: 'paper snow tree', one: 'pinch to lift the cup and water a paper tree. once it grows needles and snow, swipe to turn on the lights.', uses: 'hands', ready: true },
   { dir: 'dragon', name: 'blue dragon', one: 'open your hand and a big blue dragon appears beside you. hold one finger up and it breathes blue fire, draw a circle and it flies around you.', uses: 'hands + body', ready: true },
   { dir: 'lotus_pond', name: 'lotus pond', one: 'the screen turns into a pond with you mirrored in the water. touch it and a lotus slowly rises, then touch the lotus and it rings like a temple bell.', uses: 'hands', ready: true },
 ];
@@ -21,8 +20,13 @@ function card(p) {
     (p.ready ? '' : '<div class="uc"><span>still making this one</span></div>') +
     '<h3></h3><p class="one"></p><div class="uses"></div><span class="go">play &gt;&gt;</span>';
   const img = a.querySelector('img');
+  img.loading = 'lazy';                                                  // cards further down wait until they are nearly in view
   img.src = 'thumbs/' + p.dir + '.jpg';
-  img.onerror = () => { img.onerror = null; img.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'; };
+  let tries = 0;
+  img.onerror = () => {                                                  // a weak connection: ask again, then show an empty frame
+    if (tries++ < 4) setTimeout(() => { img.src = 'thumbs/' + p.dir + '.jpg?again=' + tries; }, 1500 * tries);
+    else { img.onerror = null; img.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'; }
+  };
   a.querySelector('h3').textContent = p.name;
   a.querySelector('.one').textContent = p.one;
   a.querySelector('.uses').textContent = 'uses: ' + p.uses;

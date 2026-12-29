@@ -67,7 +67,6 @@ const page = new Page({
 
 page.run(async pg => {
   const gl = pg.gl;
-  pg.say('Loading the models');
   const MB = 2;   // colour buffers of the render: 0 the picture, 1 what glows
   const sh = {
     mask: topShader(gl, SH.BODY_MASK_PIXEL),
@@ -79,13 +78,13 @@ page.run(async pg => {
   };
   const M = {};
   await Promise.all(['gear_all', 'heart_all', 'hand_all', 'arm_all'].map(async n => {
-    M[n] = mesh(gl, await loadMesh('models/' + n + '.bin'));
+    M[n] = mesh(gl, await loadMesh('models/' + n + '.pak'));
   }));
   const img = (f, o) => imageTexture(gl, 'models/' + f, o);
   const tex = {
     robotColor: await img('atlas_color.jpg', { filter: 'nearest', wrap: 'repeat' }),
-    robotNormal: await img('atlas_normal.png', { filter: 'nearest', wrap: 'repeat' }),
-    robotMetal: await img('atlas_metal.png', { filter: 'nearest', wrap: 'repeat' }),
+    robotNormal: await img('atlas_normal.webp', { filter: 'nearest', wrap: 'repeat' }),
+    robotMetal: await img('atlas_metal.webp', { filter: 'nearest', wrap: 'repeat' }),
     cam: texture(gl, { w: 1280, h: 720, filter: 'mipmap' }),
     body: texture(gl, { w: 10, h: 1, format: 'rgba32f', filter: 'nearest' }),
     robot: texture(gl, { w: 3, h: 2 * ROWS, format: 'rgba32f', filter: 'nearest' }),

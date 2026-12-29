@@ -3,7 +3,7 @@
 // A mouse or a touch screen does the same. Key 1 empties the pond. sounds.js has the bells, the shaders are the ones of the
 // TouchDesigner version.
 import { Page } from '../lib/page.js';
-import { topShader, matShader, pass, draw, mesh, texture, upload, imageTexture, target, begin, end, camera, loadMesh, makeBlur, clamp } from '../lib/gl.js';
+import { topShader, matShader, pass, draw, mesh, texture, upload, imageTexture, target, begin, end, camera, loadMesh, loadPack, makeBlur, clamp } from '../lib/gl.js';
 import { Bells, VOICES, FILES } from './sounds.js';
 import * as SH from './shaders.js';
 
@@ -74,8 +74,8 @@ function toPicture(x, y, z) {
 
 page.run(async pg => {
   const { gl, tracker, canvas } = pg;
-  const [flower, leaf, pod, petals, points] = await Promise.all([loadMesh('flower.bin'), loadMesh('leaf.bin'), loadMesh('pod.bin'),
-    fetch('petals.bin').then(r => r.arrayBuffer()), imageTexture(gl, 'points.png', { filter: 'nearest' }), ...FILES.map(n => pg.sound.load(n, 'sounds/' + n + '.m4a'))]);
+  const [flower, leaf, pod, petals, points] = await Promise.all([loadMesh('flower.pak'), loadMesh('leaf.pak'), loadMesh('pod.pak'),
+    loadPack('petals.pak'), imageTexture(gl, 'points.png', { filter: 'nearest' }), ...FILES.map(n => pg.sound.load(n, 'sounds/' + n + '.m4a'))]);
   const bells = new Bells(pg.sound);
 
   const S = { time: 0, seen: -1, hands: [], plants: [], drops: [], many: [0, 0, 0], turn: 0, pointers: new Map(), pass: 0, owe: 0, count: { rise: 0, ring: 0 },
@@ -293,7 +293,7 @@ page.run(async pg => {
   const tex = {
     cam: texture(gl, { w: 2, h: 2, data: new Uint8Array(16), wrap: 'mirror' }),
     items: texture(gl, { w: 12, h: 12, format: 'rgba32f', filter: 'nearest', data: S.items }), touches: texture(gl, { w: 24, h: 1, format: 'rgba32f', filter: 'nearest', data: S.touches }),
-    petals: texture(gl, { w: 256, h: 351, format: 'rgba16f', filter: 'nearest', data: new Uint16Array(petals) }),
+    petals: texture(gl, { w: 256, h: 351, format: 'rgba16f', filter: 'nearest', data: petals.petals }),
   };
   const sh = { water: topShader(gl, SH.WATER), lotus: matShader(gl, SH.ITEM_VERTEX, SH.ITEM_PIXEL, { colorBuffers: 2 }), mirror: matShader(gl, SH.ITEM_VERTEX, SH.ITEM_PIXEL),
     light: topShader(gl, SH.LIGHT), compose: topShader(gl, SH.COMPOSE) };

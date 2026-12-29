@@ -57,7 +57,7 @@ page.run(async pg => {
   const gl = pg.gl;
   const sh = { game: topShader(gl, GAME), mist: topShader(gl, MIST) };
   const tex = {
-    atlas: await imageTexture(gl, 'atlas.png'),
+    atlas: await imageTexture(gl, 'atlas.webp'),
     cam: texture(gl, { w: 1280, h: 720 }),
     data: texture(gl, { w: 64, h: 8, format: 'rgba32f', filter: 'nearest' }),
   };

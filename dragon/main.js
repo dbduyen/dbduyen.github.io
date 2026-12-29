@@ -4,7 +4,7 @@
 // behind. body.js moves the bones, sounds.js makes the sound, the shaders are the ones of the TouchDesigner version.
 // Keys: 1 it appears, 2 fire, 3 along the edge, 4 around you, 0 it goes, 5 all of it in front of you or behind you.
 import { Page } from '../lib/page.js';
-import { topShader, matShader, pass, draw, mesh, texture, upload, imageTexture, target, begin, end, camera, loadMesh, loadJSON,
+import { topShader, matShader, pass, draw, mesh, texture, upload, imageTexture, target, begin, end, camera, loadMesh, loadPack, loadJSON,
   rectangle, makeBlur, clamp, smoothstep as smooth } from '../lib/gl.js';
 import { Dragon, SIZE, FLIGHT, HOVER, HOVER_Y } from './body.js';
 import { DragonSounds } from './sounds.js';
@@ -63,21 +63,20 @@ const sq = (a, b) => (a - b) ** 2;
 
 page.run(async pg => {
   const { gl, tracker } = pg;
-  const get = async url => (await fetch(url)).arrayBuffer();
-  const [M, rig, skinFile, swirlFile, color, detail, near, far] = await Promise.all([loadMesh('dragon.bin'), loadJSON('rig.json'), get('skin.bin'), get('swirl.bin'),
+  const [M, rig, skinFile, swirlFile, color, detail, near, far] = await Promise.all([loadMesh('dragon.pak'), loadJSON('rig.json'), loadPack('skin.pak'), loadPack('swirl.pak'),
     imageTexture(gl, 'dragon_color.jpg', { filter: 'mipmap', wrap: 'repeat' }), imageTexture(gl, 'dragon_detail.jpg', { filter: 'mipmap', wrap: 'repeat' }),
     imageTexture(gl, 'flame_near.jpg'), imageTexture(gl, 'flame_far.jpg'),
-    pg.sound.load('flap', 'flap.m4a'), pg.sound.load('roar', 'roar.m4a'), pg.sound.load('fire', 'fire.wav'), pg.sound.load('wind', 'wind.wav')]);
+    pg.sound.load('flap', 'flap.m4a'), pg.sound.load('roar', 'roar.m4a'), pg.sound.load('fire', 'fire.flac'), pg.sound.load('wind', 'wind.flac')]);
 
   // which bones every point hangs on: three texels a point (bones, weights, what it is)
   const n = M.P.length / 3, skin = new Float32Array(1200 * 262 * 4);
-  const bone = new Uint8Array(skinFile, 0, n * 4), weight = new Uint16Array(skinFile, n * 4, n * 4), what = new Int16Array(skinFile, n * 12, n * 4);
+  const { bone, weight, what } = skinFile;
   for (let i = 0; i < n; i++) for (let c = 0; c < 4; c++) {
     skin[i * 12 + c] = bone[i * 4 + c];
     skin[i * 12 + 4 + c] = weight[i * 4 + c] / 65535;
     skin[i * 12 + 8 + c] = what[i * 4 + c] / (c ? 30000 : 6000);
   }
-  const s16 = new Uint16Array(swirlFile), small = new Float32Array(256 * 256 * 4);
+  const s16 = swirlFile.swirl, small = new Float32Array(256 * 256 * 4);
   for (let i = 0; i < 65536; i++) for (let c = 0; c < 3; c++) small[i * 4 + c] = s16[i * 3 + c] / 65535 * 1.1 - 0.1;
 
   const data = (w, h) => texture(gl, { w, h, format: 'rgba32f', filter: 'nearest', data: new Float32Array(w * h * 4) });
@@ -417,12 +416,12 @@ page.run(async pg => {
 
     layer(rt.dragon, g > 0.001, () => {
       draw(sh.dragon, model, { cam: view, blend: 'premult', uniforms: { sSkin: tex.skin, sBones: tex.bones, sColor: color, sDetail: detail, sMask: tex.person,
-        uRes: [W, H, time, g], uPlane: [S.plane, 1.4, mask, S.plane], uGlow: [GLOW.under, GLOW.edge, d.charge * g, flame],
+        uRes: [rt.dragon.w, rt.dragon.h, time, g], uPlane: [S.plane, 1.4, mask, S.plane], uGlow: [GLOW.under, GLOW.edge, d.charge * g, flame],
         uMouth: [d.mouth[0] * Z, d.mouth[1] * Z, d.mouth[2] * Z, GLOW.own] } });
     });
     pass(sh.fire, rt.fire, [tex.flame, tex.person, rt.swirl, near, far], { uCount: [S.burning, time, 0, 0] });
     layer(rt.embers, S.emberLive, () => {
-      draw(sh.ember, square, { cam: view, blend: 'premult', depthTest: false, instances: EMBERS, uniforms: { sData: tex.ember, sMask: tex.person, uRes: [W, H, time, mask] } });
+      draw(sh.ember, square, { cam: view, blend: 'premult', depthTest: false, instances: EMBERS, uniforms: { sData: tex.ember, sMask: tex.person, uRes: [rt.embers.w, rt.embers.h, time, mask] } });
     });
     if (S.clean) { S.clean = false; for (const t of rt.burnt) { begin(gl, t, [0, 0, 0, 1]); end(gl, t); } }
     rt.burnt.reverse();                                          // what the fire has burnt adds up from frame to frame

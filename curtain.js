@@ -469,5 +469,7 @@
     document.addEventListener('mouseleave', away);
     wake();
   };
-  picture.src = 'img/curtain_beads.png';
+  let tries = 0;
+  picture.onerror = () => { if (tries++ < 4) setTimeout(() => { picture.src = 'img/curtain_beads.webp?again=' + tries; }, 1500 * tries); };      // a weak connection: ask again
+  picture.src = 'img/curtain_beads.webp';
 })();

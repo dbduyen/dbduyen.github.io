@@ -1,5 +1,5 @@
 // ASCII letter cloud. The camera is cut into character cells; every cell carries a dot, a dash or a plus by how the
-// picture looks there, and verses scroll slowly through a larger grid on top (the opening of Truyen Kieu, in glyphs.png). Every character is a particle tied to
+// picture looks there, and verses scroll slowly through a larger grid on top (the opening of Truyen Kieu, in glyphs.webp). Every character is a particle tied to
 // its home cell: the index fingertips blow them out of the way, they drift as dust, and a weak spring brings them home.
 // The verses are drawn from distance fields at the resolution of the screen, so they stay sharp in full screen.
 // Moving a fingertip through the letters rustles softly, like a hand on sand: the faster it moves, the louder.
@@ -53,7 +53,7 @@ page.run(async pg => {
   };
   const tex = {
     cam: texture(gl, { w: 1280, h: 720, filter: 'mipmap' }),
-    atlas: await imageTexture(gl, 'glyphs.png', { filter: 'linear', premult: false }),
+    atlas: await imageTexture(gl, 'glyphs.webp', { filter: 'linear', premult: false }),
   };
   const rt = {
     cells: target(gl, COLS, ROWS, { format: 'rgba16f', filter: 'nearest' }),

@@ -52,7 +52,7 @@ page.run(async pg => {
   const gl = pg.gl;
   const sh = { machine: topShader(gl, MACHINE), mist: topShader(gl, MIST) };
   const tex = {
-    atlas: await imageTexture(gl, 'atlas.png', { filter: 'mipmap' }),
+    atlas: await imageTexture(gl, 'atlas.webp', { filter: 'mipmap' }),
     cam: texture(gl, { w: 1280, h: 720 }),
     data: texture(gl, { w: 32, h: 8, format: 'rgba32f', filter: 'nearest' }),
   };

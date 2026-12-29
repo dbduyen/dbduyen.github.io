@@ -79,7 +79,6 @@ const page = new Page({
 
 page.run(async pg => {
   const gl = pg.gl;
-  pg.say('Loading the models');
   const MB = 2;   // colour buffers of the render: 0 the picture, 1 what glows
   const sh = {
     mask: topShader(gl, SH.BODY_MASK_PIXEL),
@@ -90,15 +89,15 @@ page.run(async pg => {
   };
   const M = {};
   await Promise.all(['wing_feathers', 'wing_base', 'feather'].map(async n => {
-    M[n] = mesh(gl, await loadMesh('models/' + n + '.bin'));
+    M[n] = mesh(gl, await loadMesh('models/' + n + (n === 'feather' ? '.bin' : '.pak')));
   }));
   const img = (f, o) => imageTexture(gl, 'models/' + f, o);
   const tex = {
-    wingColor: await img('wing_feathers_color.png', { filter: 'nearest' }),
-    wingNormal: await img('wing_feathers_normal.png', { filter: 'nearest', wrap: 'repeat' }),
+    wingColor: await img('wing_feathers_color.webp', { filter: 'nearest' }),
+    wingNormal: await img('wing_feathers_normal.webp', { filter: 'nearest', wrap: 'repeat' }),
     baseColor: await img('wing_base_color.jpg', { filter: 'nearest' }),
-    baseNormal: await img('wing_base_normal.png', { filter: 'nearest', wrap: 'repeat' }),
-    featherColor: await img('feather_photo.png', { filter: 'nearest' }),
+    baseNormal: await img('wing_base_normal.webp', { filter: 'nearest', wrap: 'repeat' }),
+    featherColor: await img('feather_photo.webp', { filter: 'nearest' }),
     flatNormal: texture(gl, { w: 8, h: 8, filter: 'nearest', wrap: 'repeat' }),
     feathers: texture(gl, { w: FEATHERS, h: 4, format: 'rgba32f', filter: 'nearest' }),
     cam: texture(gl, { w: 1280, h: 720, filter: 'mipmap' }),
@@ -737,13 +736,13 @@ page.run(async pg => {
     if (L('grow') > 0.001) {
       const wingU = { uPlace: [L('px'), L('py'), L('size'), L('yaw')], uPose: [L('roll'), L('grow'), L('phase'), L('back')],
         uBeat: [0.28, 0.22, 0.15, 1.3], uSwing: [-0.25, -0.12, -0.35, -1.25], uSoft: [L('time'), 0.035, 0, 0],
-        uRes: [1280, 720, L('back'), L('grow')], uTint: [0.93, 0.96, 1, 0.35], uKind: [0, 0, 0, 0], sMask: rt.mask };
+        uRes: [rt.render.w, rt.render.h, L('back'), L('grow')], uTint: [0.93, 0.96, 1, 0.35], uKind: [0, 0, 0, 0], sMask: rt.mask };
       draw(sh.wing, M.wing_feathers, { ...opt, instances: 3, uniforms: { ...wingU, sColor: tex.wingColor, sNormal: tex.wingNormal } });
       draw(sh.wing, M.wing_base, { ...opt, uniforms: { ...wingU, sColor: tex.baseColor, sNormal: tex.baseNormal } });
     }
     if (S.fon.some(Boolean)) {
       upload(tex.feathers, S.feathers);
-      draw(sh.feather, M.feather, { ...opt, instances: FEATHERS, uniforms: { sTDInstance: tex.feathers, uRes: [1280, 720, L('back'), L('grow')],
+      draw(sh.feather, M.feather, { ...opt, instances: FEATHERS, uniforms: { sTDInstance: tex.feathers, uRes: [rt.render.w, rt.render.h, L('back'), L('grow')],
         uTint: [0.93, 0.96, 1, 0.35], uKind: [1, 0, 0, 0], sColor: tex.featherColor, sNormal: tex.flatNormal, sMask: rt.mask } });
     }
     end(gl, rt.render);

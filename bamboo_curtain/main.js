@@ -92,7 +92,7 @@ page.run(async pg => {
   const sh = { curtain: matShader(gl, CURTAIN_MAT_VERTEX, CURTAIN_MAT_PIXEL), compose: topShader(gl, COMPOSE_PIXEL) };
   const tex = {
     cam: texture(gl, { w: 1280, h: 720, filter: 'mipmap' }),
-    paint: await imageTexture(gl, 'picture.png', { filter: 'mipmap' }),
+    paint: await imageTexture(gl, 'picture.webp', { filter: 'mipmap' }),
     nodes: texture(gl, { w: N, h: M, format: 'rgba32f', filter: 'nearest' }),
   };
   const rt = { curtain: target(gl, 1280, 720, { msaa: 2, filter: 'mipmap' }) };

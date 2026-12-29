@@ -45,7 +45,7 @@ const RECEDE = 0.10;            // how fast the horse shrinks into the distance 
 const DUST = 25.0;              // characters per second flying off the galloping horse
 const REGROW = 6.0;             // seconds for a new flower to grow where one was picked
 const GW = 88, GH = 44;         // characters across and down one horse frame (cells shaped like a character)
-const FRAMES = 12, COLS = 4, FW = 320, FH = 200;   // horse_frames.png layout
+const FRAMES = 12, COLS = 4, FW = 320, FH = 200;   // horse_frames.webp layout
 const N_DENSE = 30;             // glyphs.png: 30 characters from the lightest to the densest, then the line characters
 const [LINE_F, LINE_B, LINE_V, LINE_H_BOTTOM, LINE_PAREN_L, LINE_PAREN_R, LINE_H_TOP, LINE_WAVE] = [0, 1, 2, 3, 4, 5, 6, 7].map(i => N_DENSE + i);
 const DENSE_GLYPHS = [20, 23, 26, 29];   // a few dense characters for seeds that turn into dust
@@ -92,7 +92,7 @@ class Mic {
 
 // the horse frames cut into character cells: for every frame the filled cells as (u, v) in 0..1 (v up), the weight of
 // each (light along the outline, inside as dense as the coat is bright) and, along the outline, the line character that
-// follows the edge. Read from horse_frames.png (red = horse, green = light and shade).
+// follows the edge. Read from horse_frames.webp (red = horse, green = light and shade).
 function areaResize(src, w, h, W2, H2) {
   // like cv2.resize INTER_AREA: each new pixel is the average of the old pixels it covers (partly covered ones weighted)
   const out = new Float32Array(W2 * H2), sx = w / W2, sy = h / H2;
@@ -215,7 +215,7 @@ page.run(async pg => {
     flowers: texture(gl, { w: N + 1, h: 4, format: 'rgba32f', filter: 'nearest' }),
     seeds: texture(gl, { w: GRID_N, h: GRID_N, format: 'rgba32f', filter: 'nearest' }),
   };
-  const cells = makeCells(await loadImage('horse_frames.png'));
+  const cells = makeCells(await loadImage('horse_frames.webp'));
   const geo = { grass: gridMesh(gl, 2, 6), stem: gridMesh(gl, 2, 24), card: gridMesh(gl, 2, 2) };
   const rt = { flowers: target(gl, 1280, 720, { msaa: 2 }), bright: target(gl, 640, 360), glow: target(gl, 640, 360) };
   const blurA = makeBlur(gl, 640, 360, { preshrink: 1 }), blurB = makeBlur(gl, 640, 360, { preshrink: 2 });

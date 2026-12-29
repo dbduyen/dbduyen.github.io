@@ -56,13 +56,13 @@ page.run(async pg => {
   const DIALOGS = [U.error.slice(2), U.menu.slice(2)];
   const sh = { compose: topShader(gl, COMPOSE), ui: topShader(gl, UI) };
   const tex = {
-    atlas: await imageTexture(gl, 'atlas.png', { filter: 'mipmap' }),
-    ui: await imageTexture(gl, 'ui.png'),
+    atlas: await imageTexture(gl, 'atlas.webp', { filter: 'mipmap' }),
+    ui: await imageTexture(gl, 'ui.webp'),
     cam: texture(gl, { w: W, h: H }),
     data: texture(gl, { w: 32, h: 24, format: 'rgba32f', filter: 'nearest' }),
   };
   const rt = target(gl, W, H);
-  await Promise.all(FILES.map(n => pg.sound.load(n, 'sounds/' + n + '.wav')));
+  await Promise.all(FILES.map(n => pg.sound.load(n, 'sounds/' + n + '.flac')));
   const heard = new Bubbles(pg.sound);
 
   const z = () => new Float64Array(MAX);
