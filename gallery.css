@@ -24,6 +24,17 @@ b { color: #8a4b62; }
 .curtain-tie.tied { cursor: grab; }
 .curtain-tie.tied:active { cursor: grabbing; }
 .curtain-tie:focus-visible { outline: 2px solid #a0586f; border-radius: 8px; }
+/* the small note beside the ribbon: a chat balloon with a blinking cursor */
+.curtain-note { position: fixed; z-index: 7; padding: 2px 8px 3px; white-space: nowrap; cursor: pointer; user-select: none; -webkit-user-select: none;
+  font: 12px/1.35 Tahoma, Verdana, sans-serif; color: #85485f; background: #fffafb; border: 1px solid #e2b0bf; border-radius: 9px;
+  box-shadow: 1px 2px 4px rgba(70, 105, 102, 0.16); opacity: 0; visibility: hidden; transition: opacity 0.5s, visibility 0.5s; }
+.curtain-note.on { opacity: 1; visibility: visible; }
+.curtain-note.quiet { opacity: 0; visibility: hidden; }
+.curtain-note::after { content: ""; position: absolute; top: 6px; right: -4px; width: 6px; height: 6px; background: #fffafb;
+  border: solid #e2b0bf; border-width: 1px 1px 0 0; transform: rotate(45deg); }
+.curtain-note s { visibility: hidden; text-decoration: none; }
+.curtain-note i { display: inline-block; width: 1px; height: 11px; margin: 0 -1px 0 1px; vertical-align: -1px; background: #a0586f; animation: note-cursor 1.2s step-end infinite; }
+@keyframes note-cursor { 50% { opacity: 0; } }
 
 /* the banner */
 #head {
@@ -92,6 +103,18 @@ b { color: #8a4b62; }
 ol { margin: 0; padding-left: 24px; }
 ol li { margin: 5px 0; }
 
+/* the picture and the hello in "about" */
+.me { display: flex; gap: 18px; align-items: flex-start; }
+.me img { width: 196px; height: auto; flex: none; box-sizing: border-box; border: 2px inset #cfdfdc; }
+.panel-b .pixel { margin: 6px 0 8px; color: #a0586f; line-height: 0; }
+.panel-b .pixel + p:not(.pixel) { margin-top: 18px; }
+.pixel b { display: flex; flex-wrap: wrap; }
+.pixel svg { flex: none; }
+.pixel span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.blink b { animation: hello 2s step-end infinite; }
+@keyframes hello { 70% { opacity: 0.12; } }
+@media (prefers-reduced-motion: reduce) { .blink b { animation: none; } }
+
 /* the contact form */
 #mail label { display: block; margin: 8px 0 3px; font: bold 14px Tahoma, sans-serif; color: #8a4b62; }
 #mail input, #mail textarea { display: block; width: 100%; box-sizing: border-box; padding: 6px 8px; color: #3f4847;
@@ -141,6 +164,8 @@ ol li { margin: 5px 0; }
   .card .uses { align-self: end; padding-bottom: 4px; }
 }
 @media (max-width: 560px) {
+  .me { flex-direction: column; align-items: center; }
+  .me img { width: 230px; max-width: 100%; }
   body { padding-top: 10px; }
   #site { margin: 0 6px; border-radius: 16px; }
   #head { padding: 20px 18px 18px; min-height: 0; }

@@ -40,15 +40,9 @@
       <div class="box" id="credits">
         <div class="box-t">credits</div>
         <div class="who small">
-          <p><b>hand, face and body tracking</b> MediaPipe Tasks Vision 0.10.21 (Apache License 2.0, full text in lib/mediapipe/LICENSE), taken from the
-          MediaPipe TouchDesigner plugin by Torin Blankensmith (MIT License).</p>
-          <p><b>falling petals</b> traced from the photo "Translucent pink petals" by kazuend (Unsplash, 2015, via Wikimedia Commons), CC0; colours
-          made paler.</p>
-          <p><b>pictures on the cards</b> the meadow behind the bubbles is "Vayang Rolling Hills, Batanes, Philippines" by Johnkevinreglos
-          (Wikimedia Commons), CC BY-SA 4.0, colours made softer and greener, so that card picture has the same licence.</p>
-          <p><b>licences</b> the Creative Commons licences named in the credits are at creativecommons.org/licenses: by/2.0, by/3.0, by/4.0,
-          by-sa/3.0, by-sa/4.0, by-nc/4.0.</p>
-          <p><b>toys</b> each toy credits its own pictures, models and sounds on its start screen.</p>
+          <p><b>tracking</b> MediaPipe by Google (Apache 2.0), from the TouchDesigner plugin by Torin Blankensmith (MIT).</p>
+          <p><b>petals</b> from a photo by kazuend (CC0).</p>
+          <p><b>toys</b> each toy has its own credits on its start screen.</p>
         </div>
       </div>
     </div>
@@ -76,11 +70,16 @@
 
       <div class="panel" id="about">
         <div class="panel-t">:: about ::</div>
-        <div class="panel-b">
+        <div class="panel-b me">
+          <img src="img/me.jpg" alt="me, looking down at a small animal asleep on my lap" width="480" height="672" loading="lazy">
+          <div>
+          <p class="pixel blink" data-dot="3">// hello world</p>
+          <p class="pixel greet" data-dot="2">from nha trang, with love</p>
           <p>every toy here was made in touchdesigner first, then rebuilt for the web with the same shaders.</p>
           <p>google's mediapipe tracks your hands, face and body right inside your browser. your camera feed is never
           sent or saved anywhere.</p>
           <p>this is a non-commercial project, free for anyone to play.</p>
+          </div>
         </div>
       </div>
 
@@ -116,6 +115,7 @@
 
 </div>
 <script src="gallery.js"></script>
+<script src="pixel.js"></script>
 <script src="curtain.js"></script>
 <script src="petal_shapes.js"></script>
 <script src="petals.js"></script>

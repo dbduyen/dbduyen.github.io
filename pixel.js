@@ -1,0 +1,49 @@
+// Pixel letters, drawn here dot by dot: every element with the class "pixel" gets its words drawn as square dots.
+// The words stay in the page for screen readers. The line with the class "greet" is another one at every visit.
+const LETTERS = {
+  a: '...../...../.###./....#/.####/#...#/.####', b: '#..../#..../#.##./##..#/#...#/#...#/####.', c: '...../...../.###./#...#/#..../#...#/.###.',
+  d: '....#/....#/.##.#/#..##/#...#/#...#/.####', e: '...../...../.###./#...#/#####/#..../.###.', f: '..##/.#../####/.#../.#../.#../.#..',
+  g: '...../...../.####/#...#/#...#/#...#/.####/....#/.###.', h: '#..../#..../#.##./##..#/#...#/#...#/#...#', i: '.#./.../##./.#./.#./.#./###',
+  j: '..#/.../.##/..#/..#/..#/..#/#.#/.#.', k: '#.../#.../#..#/#.#./##../#.#./#..#', l: '##./.#./.#./.#./.#./.#./###',
+  m: '...../...../##.#./#.#.#/#.#.#/#.#.#/#.#.#', n: '...../...../#.##./##..#/#...#/#...#/#...#', o: '...../...../.###./#...#/#...#/#...#/.###.',
+  p: '...../...../#.##./##..#/#...#/#...#/####./#..../#....', q: '...../...../.##.#/#..##/#...#/#...#/.####/....#/....#', r: '...../...../#.##./##..#/#..../#..../#....',
+  s: '...../...../.####/#..../.###./....#/####.', t: '.#../.#../####/.#../.#../.#../..##', u: '...../...../#...#/#...#/#...#/#..##/.##.#',
+  v: '...../...../#...#/#...#/#...#/.#.#./..#..', w: '...../...../#...#/#...#/#.#.#/#.#.#/.#.#.', x: '...../...../#...#/.#.#./..#../.#.#./#...#',
+  y: '...../...../#...#/#...#/#...#/#...#/.####/....#/.###.', z: '...../...../#####/...#./..#../.#.../#####',
+  '/': '....#/...#./...#./..#../.#.../.#.../#....', ',': '../../../../../../.#/.#/#.', '.': '././././././#',
+};
+const GREETINGS = [
+  'from nha trang, with love',
+  'sincerely, from nha trang',
+  'my hello, all the way from nha trang',
+  'tell him i said hello',
+  'i hope this finds you well',
+  'say hi to your younger self for me',
+  'i saved you a seat by the sea',
+  'stay a little, there is no rush',
+  'write back when you can',
+  'thank you for coming by',
+];
+const greet = document.querySelector('.pixel.greet');
+if (greet) {
+  let last = -1;
+  try { last = +(sessionStorage.getItem('greeting') ?? -1); } catch (_) { }
+  let n = Math.floor(Math.random() * GREETINGS.length);
+  if (n === last) n = (n + 1) % GREETINGS.length;                        // never the same one twice in a row
+  try { sessionStorage.setItem('greeting', n); } catch (_) { }
+  greet.textContent = GREETINGS[n];
+}
+for (const p of document.querySelectorAll('.pixel')) {
+  const text = p.textContent, dot = +p.dataset.dot;
+  const words = text.split(' ').map(word => {                            // a word is one drawing, so that a long line can wrap
+    let x = 0, d = '';
+    for (const c of word) {
+      const rows = LETTERS[c].split('/');
+      rows.forEach((row, y) => [...row].forEach((on, i) => { if (on === '#') d += `M${x + i} ${y}h1v1h-1z`; }));
+      x += rows[0].length + 1;
+    }
+    return `<svg viewBox="0 0 ${x - 1} 9" width="${(x - 1) * dot}" height="${9 * dot}" shape-rendering="crispEdges"><path fill="currentColor" d="${d}"/></svg>`;
+  });
+  p.innerHTML = `<span></span><b aria-hidden="true" style="gap:${2 * dot}px ${5 * dot}px">${words.join('')}</b>`;
+  p.firstChild.textContent = text;
+}

@@ -133,6 +133,30 @@
   let W = 0, H = 0, strings = [], bundle = 0, size = 1, many = 0, cols = 0, nodes = new Float32Array(0), awake = true;
   const part = { x: 0, y: 0, to: [0, 0], on: false, rush: 0, much: 0 };      // the mouse holds the strings aside; much: 0 to 1, slowly; rush: 1 while it flies past, which hardly moves them
 
+  // a small note beside the right ribbon only, like the assistants of old: it types two words, and is gone once somebody has
+  // let a curtain down and tied it again. It can be pressed too
+  const note = { box: document.createElement('div'), h: halves[1], typing: 0, done: false };
+  note.box.className = 'curtain-note';
+  note.box.setAttribute('aria-hidden', 'true');                          // the ribbon itself is the button for the keyboard
+  note.box.innerHTML = '<span></span><i></i><s></s>';
+  if (!still) document.body.appendChild(note.box);
+  const say = (text, wait = 0) => {                                      // no text: it goes away
+    clearTimeout(note.typing);
+    note.box.classList.remove('on');
+    if (!text || note.done) return;
+    let n = 0;
+    const type = () => {
+      const [a, , b] = note.box.children;
+      a.textContent = text.slice(0, n); b.textContent = text.slice(n);
+      if (!n) { beside(); note.box.classList.add('on'); }
+      if (n++ < text.length) note.typing = setTimeout(type, n === 1 ? 500 : 70);
+    };
+    note.typing = setTimeout(type, wait);
+  };
+  const beside = () => {
+    const { tie, tied } = note.h, far = tied ? bundle * PINCH / 2 + 14 * size + W - tie[0] : 34 * size;
+    Object.assign(note.box.style, { right: far + 'px', top: Math.round(tie[1] + (tied ? 7 : 26) * size) + 'px' });
+  };
   const place = h => {                                                   // the part of the window where the ribbon can be taken
     const wide = h.tied ? Math.round(bundle + (W < 700 ? 22 : 56)) : 44;
     Object.assign(h.hook.style, { display: h.on ? '' : 'none', height: (W < 700 ? 110 : 190) + 'px', left: (h.way > 0 ? W - wide : 0) + 'px', top: Math.round(h.tie[1] - 40) + 'px', width: wide + 'px' });
@@ -207,6 +231,7 @@
     }
     for (const h of open) h.tied = false;
     halves.forEach(place);
+    beside();
     awake = true;
   };
 
@@ -372,18 +397,20 @@
   const wake = () => { awake = true; if (!running && !still) { running = true; last = performance.now(); requestAnimationFrame(frame); } };
   const name = h => { h.hook.title = h.tied ? 'pull to close the curtain' : 'tie the curtain'; h.hook.setAttribute('aria-label', h.hook.title); h.hook.classList.toggle('tied', h.tied); place(h); };
   const keep = h => { for (const s of strings) if (s.half === h) s.from = s.h.slice(); };      // where the tie takes them from
-  const open = h => { keep(h); h.tied = false; h.hand = [0, 0]; h.loosen = 0; h.gather = 1; name(h); wake(); };
-  const close = h => { keep(h); h.tied = true; h.hand = [0, 0]; h.gather = 0; h.loosen = 1; name(h); wake(); };
+  const open = h => { if (h === note.h) say('tie me back', 3000); keep(h); h.tied = false; h.hand = [0, 0]; h.loosen = 0; h.gather = 1; name(h); wake(); };
+  const close = h => { keep(h); h.tied = true; if (note.h.tied) { say(''); note.done = true; } h.hand = [0, 0]; h.gather = 0; h.loosen = 1; name(h); wake(); };
 
   for (const h of halves) {
     const { hook, way } = h;
-    hook.addEventListener('pointerdown', e => { h.grab = { x: e.clientX, y: e.clientY, was: h.tied, done: false }; h.held = h.tied; try { hook.setPointerCapture(e.pointerId); } catch (_) { } wake(); });
+    hook.addEventListener('pointerdown', e => { h.grab = { x: e.clientX, y: e.clientY, was: h.tied, done: false, far: 0 }; h.held = h.tied; try { hook.setPointerCapture(e.pointerId); } catch (_) { } wake(); });
     hook.addEventListener('pointermove', e => {
       const g = h.grab;
       if (!g || g.done || !g.was) return;
       const x = way * Math.min(10, way * (e.clientX - g.x)), y = e.clientY - g.y, far = Math.hypot(x, y), most = Math.min(230, W * 0.32);
       const held = 0.32 * far / (1 + far / most) / (far || 1);           // it holds on: the further it is pulled, the harder it gets
       h.hand = [x * held, y * held];
+      g.far = Math.max(g.far, far);
+      if (far > 8 && h === note.h) note.box.classList.remove('on');
       if (far > most) { g.done = true; h.held = false; open(h); }     // pulled far enough: the strings slip out
       wake();
     });
@@ -393,12 +420,17 @@
       h.grab = null; h.held = false;
       if (g.done) return;
       if (!g.was) { if (e.type !== 'pointercancel') close(h); }
-      else wake();                                                       // let go too early: it slides back
+      if (g.was && h === note.h) say(g.far > 30 ? 'pull harder' : 'pull me down', g.far > 30 ? 700 : 0);
+      if (g.was) wake();                                                 // let go too early: it slides back
     };
     hook.addEventListener('pointerup', letGo);
     hook.addEventListener('pointercancel', letGo);
     hook.addEventListener('click', e => { if (e.detail === 0) { if (h.tied) open(h); else close(h); } });   // with the keyboard
   }
+
+  note.box.addEventListener('click', () => { if (note.h.tied) open(note.h); else close(note.h); });
+  const quiet = () => note.box.classList.toggle('quiet', W < 1300 && window.scrollY > 160);      // where there is no empty margin it does not follow the reader over the page
+  window.addEventListener('scroll', quiet, { passive: true });
 
   const picture = new Image();
   picture.onload = () => {
@@ -418,6 +450,7 @@
       build(); draw(); wake();
     });
     if (still) return;
+    quiet(); say('untie me', 1600);
     let at = null, later = 0;
     const onTie = (x, y) => halves.some(h => { const b = h.hook.getBoundingClientRect(); return x > b.left && x < b.right && y > b.top && y < b.bottom; });
     const moved = (x, y) => {

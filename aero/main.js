@@ -43,7 +43,8 @@ const page = new Page({
     'Poke a bubble with a fingertip to burst it.', 'Turn your sound on for this one.',
   ],
   track: { hands: true, face: true, numHands: 2 },
-  credits: 'Pictures in the bubbles: Wikimedia Commons, each with its author and licence in atlas.json. '
+  credits: 'Pictures in the bubbles: Wikimedia Commons, each with its author and licence in https://dbduyen.github.io/aero/atlas.json. '
+    + 'Meadow on the home page card: "Vayang Rolling Hills, Batanes, Philippines" by Johnkevinreglos (Wikimedia Commons), CC BY-SA 4.0, made softer and greener, same licence. '
     + 'Sounds from freesound.org, cleaned: "Blowing Bubbles.MP3" by 4Cairnz (https://freesound.org/s/689633/) and "Single Water Bubbles" by Kinoton (https://freesound.org/s/395556/), CC0.',
 });
 
