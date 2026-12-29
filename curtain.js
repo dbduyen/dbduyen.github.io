@@ -337,7 +337,7 @@
   // the sound: single clacks out of a recording of a bead curtain, sixteen of them one after the other in one small file. A string that
   // moves lets them be heard, the faster the more often and the louder, on the side where it hangs. A browser allows sound
   // only after the first click on the page
-  const CLACK = { from: 3, full: 260, often: 5, most: 45, loud: 0.4, slot: 0.12, kinds: 16 };      // speed (pixels per second) of the softest and the loudest, clacks a second of one string and of all
+  const CLACK = { from: 3, full: 260, often: 5, most: 45, loud: 0.55, slot: 0.12, kinds: 16 };      // speed (pixels per second) of the softest and the loudest, clacks a second of one string and of all
   const sound = { ctx: null, beads: null, sides: [], sleep: 0, free: false };      // free: the browser lets it be heard
   const hear = () => {
     if (!sound.beads) return;
@@ -350,7 +350,7 @@
       if (!file.ok) return;
       const ctx = sound.ctx = new (window.AudioContext || window.webkitAudioContext)(), soft = ctx.createBiquadFilter();
       ctx.onstatechange = () => { if (ctx.state === 'running') sound.free = true; };
-      soft.type = 'lowpass'; soft.frequency.value = 7500; soft.Q.value = 0.3;
+      soft.type = 'lowpass'; soft.frequency.value = 12000; soft.Q.value = 0.3;
       soft.connect(ctx.destination);
       sound.sides = [-0.8, -0.4, 0, 0.4, 0.8].map(x => { const p = ctx.createStereoPanner(); p.pan.value = x; p.connect(soft); return p; });
       sound.beads = await ctx.decodeAudioData(await file.arrayBuffer());
@@ -367,7 +367,7 @@
       if (Math.random() > s.loud * CLACK.often * less * dt) continue;
       const src = ctx.createBufferSource(), g = ctx.createGain(), drop = Math.random() < 0.25;
       src.buffer = beads;
-      src.playbackRate.value = drop ? 1 + 0.25 * Math.random() : 1.35 + 0.55 * Math.random();      // the small beads clack higher than the drops
+      src.playbackRate.value = drop ? 0.66 + 0.12 * Math.random() : 0.8 + 0.28 * Math.random();      // light and dry like plastic beads; the drops clack lower
       g.gain.value = CLACK.loud * (0.2 + 0.8 * s.loud) * (0.35 + 0.65 * Math.random());
       src.connect(g).connect(sides[Math.max(0, Math.min(4, Math.floor(s.h[0] / W * 5)))]);
       src.start(ctx.currentTime + Math.random() * 0.03, Math.floor(Math.random() * CLACK.kinds) * CLACK.slot, CLACK.slot);
