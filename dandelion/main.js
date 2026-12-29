@@ -37,8 +37,8 @@ const STRIP = 0.7;              // share of a garden head's seeds blown off per 
 const GARDEN_SEEDS = 20;        // seeds that fly from one garden head
 const REFILL = [4.0, 5.0];      // a bare garden head starts to fill again after this many seconds, and is full after that many more
 const GUST = 0.07;              // how far the passing gusts bend the flowers
-const RUSTLE = { still: 0.015, most: 0.20, soft: 0.07, loud: 0.50, dull: 2200, bright: 5500, air: 0.3 };   // sway of the flowers (radians per second) from
-                                // almost still to blown at, how loud and how bright (Hz) the wind in them is then, and how much air is in it
+const RUSTLE = { still: 0.015, most: 0.20, soft: 0.065, loud: 0.50, dull: 2600, bright: 6000, from: 0.25, long: 10 };   // sway of the flowers (radians per second) from
+                                // almost still to blown at, how loud and how bright (Hz) the wind in them is then; the recordings loop from, for how long (seconds)
 const RUN = 9.0;                // longest the horse gallops before it is gone
 const HORSE_H = 0.62;           // height of the horse frame (picture heights)
 const GALLOP_FPS = 16;          // 12 frames are one stride: 1.3 strides a second
@@ -93,8 +93,8 @@ class Mic {
   }
 }
 
-// the wind in the grass: rustling stems and soft air, once for the left half of the garden and once for the right, each as strong as the
-// flowers there sway. It swells quickly enough to follow them and dies down slowly. Nothing below 600 Hz: the microphone
+// the wind in the grass, recorded in a lull and in a gust: once for the left half of the garden and once for the right. The more the
+// flowers there sway, the more the lull turns into the gust. It swells quickly enough to follow them and dies down slowly. Nothing below 600 Hz: the microphone
 // listens for a breath down there and must not take the wind for one.
 class Breeze {
   constructor(sound) {
@@ -106,23 +106,25 @@ class Breeze {
     const thin = [0, 1].map(() => { const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 600; return f; });
     thin[0].connect(thin[1]).connect(out);
     this.sides = [-0.65, 0.65].map((pan, i) => {
-      const soft = ctx.createBiquadFilter(), air = ctx.createGain(), g = ctx.createGain(), p = ctx.createStereoPanner();
+      const soft = ctx.createBiquadFilter(), g = ctx.createGain(), p = ctx.createStereoPanner();
       soft.type = 'lowpass';
       soft.Q.value = 0.3;
-      air.gain.value = RUSTLE.air;
       g.gain.value = 0;
       p.pan.value = pan;
       soft.connect(g).connect(p).connect(thin[0]);
-      air.connect(soft);
-      for (const [name, rate, to] of [['grass', [1, 0.93][i], soft], ['air', [1.9, 1.7][i], air]]) {      // the air a little higher than recorded
-        const src = ctx.createBufferSource();
+      const layers = ['calm', 'breeze'].map(name => {
+        const src = ctx.createBufferSource(), much = ctx.createGain();
         src.buffer = buffers[name];
         src.loop = true;
-        src.playbackRate.value = rate;
-        src.connect(to);
-        src.start(0, src.buffer.duration * [0.1, 0.6][i]);
-      }
-      return { soft, g };
+        src.loopStart = RUSTLE.from;
+        src.loopEnd = RUSTLE.from + RUSTLE.long;
+        src.playbackRate.value = [1, 0.94][i];
+        much.gain.value = 0;
+        src.connect(much).connect(soft);
+        src.start(0, RUSTLE.from + RUSTLE.long * [0.1, 0.6][i]);
+        return much;
+      });
+      return { soft, g, layers };
     });
     this.on = true;
   }
@@ -134,7 +136,8 @@ class Breeze {
     sway.forEach((v, i) => {
       const goal = clampv((v - RUSTLE.still) / (RUSTLE.most - RUSTLE.still), 0, 1) ** 0.6;
       this.u[i] += (goal - this.u[i]) * (1 - Math.exp(-dt / (goal > this.u[i] ? 0.45 : 1.3)));
-      const u = this.u[i], { soft, g } = this.sides[i];
+      const u = this.u[i], { soft, g, layers } = this.sides[i];
+      layers.forEach((l, k) => l.gain.setTargetAtTime(k ? Math.sin(u * Math.PI / 2) : Math.cos(u * Math.PI / 2), ctx.currentTime, 0.08));
       g.gain.setTargetAtTime(RUSTLE.soft + (RUSTLE.loud - RUSTLE.soft) * u, ctx.currentTime, 0.08);
       soft.frequency.setTargetAtTime(RUSTLE.dull * (RUSTLE.bright / RUSTLE.dull) ** u, ctx.currentTime, 0.08);
     });
@@ -245,7 +248,7 @@ const page = new Page({
     'Press 1 to reset the garden, or 2 to blow without a microphone.',
   ],
   track: { hands: true, numHands: 2, face: true, handConf: 0.2 },
-  credits: 'Horse cut out of Eadweard Muybridge\u2019s galloping horse photographs, Animal Locomotion plate 624 (1887), public domain, via Wikimedia Commons. Characters set in Courier New Bold. Rustle made from "HandsOnConcreteWithDirt" by prozaciswack (https://freesound.org/s/82723/), CC0.',
+  credits: 'Horse cut out of Eadweard Muybridge\u2019s galloping horse photographs, Animal Locomotion plate 624 (1887), public domain, via Wikimedia Commons. Characters set in Courier New Bold. Wind: "Dry grass rustling in the wind" by felix.blume (https://freesound.org/s/146436/), CC0.',
 });
 
 page.run(async pg => {
@@ -273,7 +276,7 @@ page.run(async pg => {
   const view = camera({ t: [0, 0, 5], ortho: 1, aspect: ASP, near: 0.1, far: 1000 });
   const mic = new Mic(pg.sound.ctx);
   let micAsked = false;
-  await Promise.all([pg.sound.load('grass', '../ascii_hands/sand.m4a'), pg.sound.load('air', '../dragon/wind.flac')]);
+  await Promise.all([pg.sound.load('calm', 'grass_calm.m4a'), pg.sound.load('breeze', 'grass_breeze.m4a')]);
   const breeze = new Breeze(pg.sound);
 
   const ftex = new Float32Array((N + 1) * 4 * 4);
