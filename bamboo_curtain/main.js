@@ -20,6 +20,7 @@
 // Units: picture height = 1, origin at the centre, y up. The strands texture holds one pixel per node (x = strand,
 // y = node from the top), rgba = position x, position y, rest x, sideways speed.
 import { Page } from '../lib/page.js';
+import { Places } from '../lib/track.js';
 import { topShader, matShader, pass, draw, mesh, texture, upload, imageTexture, target, begin, end, camera, normal } from '../lib/gl.js';
 import { CURTAIN_MAT_VERTEX, CURTAIN_MAT_PIXEL, COMPOSE_PIXEL } from './shaders.js';
 
@@ -52,6 +53,7 @@ const LOOSE = [1.0, 2.5]; // seconds a slipped strand stays loose before the han
 const BREEZE = 0.15;      // sideways push of the breeze, strongest lower down
 const TOUCH_FULL = 6;     // strands newly met by a hand (or slipping off it) in one frame for the full rattle
 const SWING = [0.05, 0.25]; // average speed of the visible nodes (per second) where the loose clacks start and reach full volume
+const HANDS = 6;          // three people
 const D = LENGTH / (M - 1);
 const VISIBLE = Math.floor((TOP + 0.5) / D) + 1;   // nodes inside the picture
 const ASP = 16 / 9;
@@ -115,10 +117,10 @@ page.run(async pg => {
       rest[s] = (s + 0.5) / N * ASP - ASP / 2;
       for (let j = 0; j < M; j++) { pos[idx(s, j)] = rest[s]; pos[idx(s, j) + 1] = TOP - j * D; }
     }
-    Object.assign(S, { pos, vel: new Float64Array(N * M * 2), rest, frame: -1, hands: [], palms: [], hand_pts: [],
-      key: false, touch: 0, swing: 0, side: [new Int8Array(N), new Int8Array(N)], held: new Uint8Array(N),
+    Object.assign(S, { pos, vel: new Float64Array(N * M * 2), rest, frame: -1, hands: [], places: new Places(HANDS), who: new Array(HANDS).fill(-1), was: new Map(),
+      key: false, touch: 0, swing: 0, side: Array.from({ length: HANDS }, () => new Int8Array(N)), held: new Uint8Array(N),
       loose_until: new Float64Array(N), inside: new Uint8Array(N), both: new Uint8Array(N),
-      fist: [false, false], grip: [null, null], open_w: [0.25, 0.25], grabbed_now: 0, now: 0 });
+      fist: new Array(HANDS).fill(false), grip: new Array(HANDS).fill(null), open_w: new Array(HANDS).fill(0.25), grabbed_now: 0, now: 0 });
   };
   reset();
 
@@ -126,7 +128,9 @@ page.run(async pg => {
     const tr = pg.tracker;
     if (tr.frame !== S.frame) {
       S.frame = tr.frame;
-      S.hands = ((tr.gestureResults || {}).landmarks || []).filter(lm => lm.length >= 21).map(lm => lm.slice(0, 21).map(p => [p.x, p.y]));
+      const places = S.places.give(tr.hands.map(h => h.id));
+      S.hands = tr.hands.map((h, i) => ({ id: h.id, place: places[i], p: h.landmarks.slice(0, 21).map(p => [p.x, p.y]) })).filter(h => h.place >= 0);
+      for (const { id, place } of S.hands) if (S.who[place] !== id) { S.who[place] = id; S.open_w[place] = 0.25; S.side[place].fill(0); }   // a new hand
     }
     return S.hands;
   };
@@ -136,18 +140,17 @@ page.run(async pg => {
   const outlines = () => {
     // every hand -> its smooth outline (the convex outline of the 21 landmarks, grown by a margin) as edges, and how
     // far the hand moved. The landmarks are steadied over a few frames, so the outline does not jitter.
-    const shapes = [], ptsAll = [], palms = [];
+    const shapes = [], now = new Map();
     for (const h of readHands()) {
-      let p = h.map(q => [(q[0] - 0.5) * ASP, 0.5 - q[1]]);
+      let p = h.p.map(q => [(q[0] - 0.5) * ASP, 0.5 - q[1]]);
       let palm = palmOf(p);
-      let k = -1, kd = 1e9;
-      S.palms.forEach((pm, i) => { const d = Math.hypot(pm[0] - palm[0], pm[1] - palm[1]); if (d < kd) { kd = d; k = i; } });
       let moved = [0, 0];
-      if (k >= 0 && kd < 0.25) {
-        const old = S.hand_pts[k];
+      const was = S.was.get(h.id);
+      if (was && Math.hypot(was.palm[0] - palm[0], was.palm[1] - palm[1]) < 0.25) {
+        const old = was.p;
         p = p.map((q, i) => [old[i][0] * STEADY + q[0] * (1 - STEADY), old[i][1] * STEADY + q[1] * (1 - STEADY)]);
         const np = palmOf(p);
-        moved = [np[0] - S.palms[k][0], np[1] - S.palms[k][1]];
+        moved = [np[0] - was.palm[0], np[1] - was.palm[1]];
       }
       palm = palmOf(p);
       const size = Math.max(0.02, Math.hypot(p[0][0] - p[9][0], p[0][1] - p[9][1]));
@@ -157,13 +160,11 @@ page.run(async pg => {
       const tips = [8, 12, 16, 20].reduce((s, t) => s + Math.hypot(p[t][0] - p[0][0], p[t][1] - p[0][1]), 0) / 4 / size;   // about 2 open, 1 in a fist
       const xs = hl.map(q => q[0]);
       const edges = hl.map((q, i) => [q[0], q[1], hl[(i + 1) % hl.length][0], hl[(i + 1) % hl.length][1]]);
-      shapes.push({ edges, moved, info: { palm, open: tips, width: Math.max(...xs) - Math.min(...xs) } });
-      ptsAll.push(p);
-      palms.push(palm);
+      shapes.push({ place: h.place, edges, moved, info: { palm, open: tips, width: Math.max(...xs) - Math.min(...xs) } });
+      now.set(h.id, { p, palm });
     }
-    S.palms = palms;
-    S.hand_pts = ptsAll;
-    return shapes.map((s, i) => [s, palms[i][0]]).sort((a, b) => a[1] - b[1]).map(a => a[0]);
+    S.was = now;
+    return shapes;
   };
 
   const follow = p => {
@@ -204,8 +205,8 @@ page.run(async pg => {
     // are dragged a little with the hand. Loose strands pass through. Returns the strands inside an outline (caught or
     // not) and the moves made.
     const insideAny = new Uint8Array(N), count = new Uint8Array(N), moves = [];
-    shapes.slice(0, 2).forEach((sh, hi) => {
-      const sides = S.side[hi], e = sh.edges;
+    shapes.forEach(sh => {
+      const sides = S.side[sh.place], e = sh.edges;
       let lx = 1e9, ly = 1e9, hx = -1e9, hy = -1e9;
       for (const q of e) { lx = Math.min(lx, q[0]); ly = Math.min(ly, q[1]); hx = Math.max(hx, q[0]); hy = Math.max(hy, q[1]); }
       const hits = [];
@@ -248,13 +249,12 @@ page.run(async pg => {
   const grab = (i, info) => {
     // the fist takes the strands that pass through the width the open hand had, at the fist's height
     const palm = info.palm, pos = S.pos;
-    const other = S.grip[1 - i];
     const pick = [], xs = [];
     for (let s = 0; s < N; s++) {
       let bj = 0, bd = 1e9;
       for (let j = 0; j < M; j++) { const d = Math.abs(pos[idx(s, j) + 1] - palm[1]); if (d < bd) { bd = d; bj = j; } }
       const x = pos[idx(s, bj)];
-      if (Math.abs(x - palm[0]) < S.open_w[i] * GRAB_SHARE / 2 && !(other && other.s.includes(s))) { pick.push(s); xs.push(x); }
+      if (Math.abs(x - palm[0]) < S.open_w[i] * GRAB_SHARE / 2 && !S.grip.some((g, k) => g && k !== i && g.s.includes(s))) { pick.push(s); xs.push(x); }
     }
     if (!pick.length) { S.grip[i] = null; return; }
     S.grip[i] = { s: pick, off: xs.map(x => [(x - palm[0]) * BUNCH, normal() * 0.008]), palm };
@@ -263,9 +263,10 @@ page.run(async pg => {
 
   const gripStep = shapes => {
     // fist closes -> grab, opens (or the hand is lost) -> let go; while open, remember how wide the hand is
-    for (let i = 0; i < 2; i++) {
-      if (i < shapes.length) {
-        const info = shapes[i].info;
+    for (let i = 0; i < HANDS; i++) {
+      const shape = shapes.find(sh => sh.place === i);
+      if (shape) {
+        const info = shape.info;
         if (!S.fist[i]) {
           if (info.open < FIST_CLOSE) { S.fist[i] = true; grab(i, info); }
           else if (info.open > FIST_OPEN) S.open_w[i] += (info.width - S.open_w[i]) * 0.3;   // only while clearly open

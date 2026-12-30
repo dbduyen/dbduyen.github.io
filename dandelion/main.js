@@ -15,7 +15,8 @@ const ROWS = [[-0.20, 0.24, 0.45, 46], [-0.27, 0.36, 0.60, 34], [-0.36, 0.52, 0.
   [-0.57, 0.88, 1.0, 14]];      // base y, scale, brightness, count; back to front
 const STEM = [0.26, 0.36];      // stem length (x scale); the tallest heads stay below about 2/5 of the picture
 const HEAD_R = 0.065;           // head radius (x scale)
-const GRID_N = 80;              // seeds texture is GRID_N x GRID_N: the first half holds positions, the second the looks
+const HOLD_MOST = 3;             // flowers held at once: one for every person
+const GRID_N = 112;             // seeds texture is GRID_N x GRID_N: the first half holds positions, the second the looks
 const MAX_SEEDS = GRID_N * GRID_N / 2;
 const SEEDS_PER_HEAD = 800;     // seeds a picked head lets go of in all
 const RELEASE = 700;            // seeds per second at a full blow
@@ -264,11 +265,11 @@ page.run(async pg => {
     glow: topShader(gl, GLOW_PIXEL),
     compose: topShader(gl, SH.COMPOSE_PIXEL),
   };
-  const N = ROWS.reduce((s, r) => s + r[3], 0);   // garden flowers; one more slot for the flower in the hand
+  const N = ROWS.reduce((s, r) => s + r[3], 0), SLOTS = N + 2 * HOLD_MOST;   // garden flowers; then the ones in the hands and the ones that fall
   const tex = {
     cam: texture(gl, { w: 1280, h: 720 }),
     glyphs: await imageTexture(gl, 'glyphs.png', { filter: 'mipmap' }),
-    flowers: texture(gl, { w: N + 1, h: 4, format: 'rgba32f', filter: 'nearest' }),
+    flowers: texture(gl, { w: SLOTS, h: 4, format: 'rgba32f', filter: 'nearest' }),
     seeds: texture(gl, { w: GRID_N, h: GRID_N, format: 'rgba32f', filter: 'nearest' }),
   };
   const cells = makeCells(await loadImage('horse_frames.webp'));
@@ -281,7 +282,7 @@ page.run(async pg => {
   await Promise.all([pg.sound.load('calm', 'grass_calm.m4a'), pg.sound.load('breeze', 'grass_breeze.m4a')]);
   const breeze = new Breeze(pg.sound);
 
-  const ftex = new Float32Array((N + 1) * 4 * 4);
+  const ftex = new Float32Array(SLOTS * 4 * 4);
   const stex = new Float32Array(GRID_N * GRID_N * 4);
   const S = {};
   const F32 = () => new Float32Array(MAX_SEEDS);
@@ -296,12 +297,11 @@ page.run(async pg => {
           curve: uniform(-0.12, 0.12), ph: uniform(0, 6.28), br: br * uniform(0.9, 1.05), state: 0, t: 0, full: 1, bald: 0, acc: 0 });
       }
     }
-    Object.assign(S, { fl, hands: [], hframe: -1, ffr: -1, face: null, keys: [false, false], pinch: [false, false],
-      held: null, lost: 0, fall: null, horse: null, blow: 0, quiet: 0, floor: 1e-3, acc: 0, blow_t: 0, shake_acc: 0,
-      face_t: 0, last_face: null, blowing: false, blow_dir: null,
+    Object.assign(S, { fl, hands: [], hframe: -1, ffr: -1, people: new Map(), nobody: { id: -1, face: null, here: true, t: 0, blow_t: 0, blow: 0 },
+      keys: [false, false], pinch: new Map(), helds: [], falls: [], horses: [], count: 0, top: 0, blow: 0, floor: 1e-3,
       pos: new Float32Array(2 * MAX_SEEDS), vel: new Float32Array(2 * MAX_SEEDS), age: F32(), life: F32(),
       kind: new Int8Array(MAX_SEEDS), size: F32(), rot: F32(), spin: F32(), morph: F32(), glyph: F32(),
-      rank: F32().map(() => Math.random()), alpha: F32(), lock: new Uint8Array(MAX_SEEDS),
+      rank: F32().map(() => Math.random()), alpha: F32(), tall: F32().fill(1), owner: new Int32Array(MAX_SEEDS), lock: new Uint8Array(MAX_SEEDS),
       vary: F32().map(() => randint(-VARY, VARY)), jit: new Float32Array(2 * MAX_SEEDS).map(() => uniform(-JITTER, JITTER)) });
   };
   reset();
@@ -311,43 +311,48 @@ page.run(async pg => {
     const tr = pg.tracker;
     if (tr.frame === S.hframe) return S.hands;
     S.hframe = tr.frame;
-    const hands = [];
-    for (const lm of (tr.gestureResults || {}).landmarks || []) if (lm.length >= 21) hands.push(lm.slice(0, 21).map(p => [p.x, p.y]));
-    S.hands = hands.sort((a, b) => a[0][0] - b[0][0]);
+    S.hands = tr.hands.map(h => ({ id: h.id, p: h.landmarks.slice(0, 21).map(p => [p.x, p.y]) })).sort((a, b) => a.p[0][0] - b.p[0][0]);
     return S.hands;
   };
-  const readFace = () => {
+  // everybody whose mouth is known: { face: { mouth, pucker }, t: how long ago it was seen, blow: how hard this one blows }; when
+  // there is nobody, somebody without a face, who can only be heard
+  const readPeople = dt => {
     const tr = pg.tracker;
-    if (tr.frame === S.ffr) return S.face;
-    S.ffr = tr.frame;
-    const res = tr.faceResults || {};
-    const lms = res.faceLandmarks || [];
-    let face = null;
-    if (lms.length && lms[0].length > 14) {
-      const lm = lms[0];
-      let pucker = 0;
-      const fb = (res.faceBlendshapes || [])[0];
-      if (fb) {
-        const sc = {};
-        for (const c of fb.categories || []) sc[c.categoryName] = c.score;
-        pucker = Math.max(sc.mouthPucker || 0, sc.mouthFunnel || 0);
+    if (tr.frame !== S.ffr) {
+      S.ffr = tr.frame;
+      for (const q of S.people.values()) q.here = false;
+      for (const { id, landmarks: lm, shapes } of tr.faces) {
+        let q = S.people.get(id);
+        if (!q) S.people.set(id, q = { id, blow_t: S.nobody.blow_t, blow: 0 });
+        q.here = true;
+        q.face = { mouth: pic([(lm[13].x + lm[14].x) / 2, (lm[13].y + lm[14].y) / 2]), pucker: Math.max(shapes.mouthPucker || 0, shapes.mouthFunnel || 0) };
       }
-      face = { mouth: pic([(lm[13].x + lm[14].x) / 2, (lm[13].y + lm[14].y) / 2]), pucker };
     }
-    S.face = face;
-    return face;
+    for (const [id, q] of S.people) {
+      q.t = q.here ? 0 : q.t + dt;                      // the hand and the flower often hide the mouth: the last face is kept a while
+      if (q.t >= FACE_KEEP) { S.people.delete(id); S.nobody.blow_t = q.blow_t; }
+    }
+    return S.people.size ? [...S.people.values()] : [S.nobody];
   };
 
-  const blowLevel = (dt, face) => {
-    if (S.keys[1]) return 1;
-    const lvl = Math.max(mic.read(dt), 1e-6);
+  const blowLevels = (dt, people) => {
+    const lvl = S.keys[1] ? 0 : Math.max(mic.read(dt), 1e-6);
     // the room's usual noise: follows quiet moments quickly and loud ones only slowly
-    S.floor += (lvl - S.floor) * (lvl > S.floor ? Math.min(1, dt * 0.3) : Math.min(1, dt * 3.0));
+    if (!S.keys[1]) S.floor += (lvl - S.floor) * (lvl > S.floor ? Math.min(1, dt * 0.3) : Math.min(1, dt * 3.0));
     const m = ss(BLOW_MIC[0], BLOW_MIC[1], lvl / Math.max(S.floor, 1e-6));
-    if (!face) return m;
-    const pk = face.pucker;
-    const lips = ss(PUCKER[0], PUCKER[1], pk);          // clearly pursed lips are a blow (a laptop mic hears a breath poorly)
-    return Math.max(lips * 0.9, m * ss(0.06, 0.2, pk));  // the mic counts with lips even a little rounded (talking is flat)
+    S.blow = 0;
+    for (const q of people) {
+      let raw = m;
+      if (S.keys[1]) raw = 1;
+      else if (q.face) {
+        const pk = q.face.pucker;
+        const lips = ss(PUCKER[0], PUCKER[1], pk);      // clearly pursed lips are a blow (a laptop mic hears a breath poorly)
+        raw = Math.max(lips * 0.9, m * ss(0.06, 0.2, pk));   // the mic counts with lips even a little rounded (talking is flat)
+      }
+      q.blow_t = raw > 0.1 ? q.blow_t + dt : 0;
+      q.blow = q.blow_t >= BLOW_HOLD ? raw : 0;
+      S.blow = Math.max(S.blow, q.blow);                // the wind over the garden
+    }
   };
 
   const lean = (f, t, wind) => {                       // how far a garden flower leans now, radians
@@ -368,7 +373,7 @@ page.run(async pg => {
     return [head, ctrl, full];
   };
 
-  const spawn = (n, center, radius, dirn, strength, kind) => {
+  const spawn = (n, center, radius, dirn, strength, kind, owner = -1) => {
     for (let i = 0; i < MAX_SEEDS && n > 0; i++) {
       if (S.alpha[i] > 0) continue;
       n--;
@@ -390,6 +395,10 @@ page.run(async pg => {
       S.morph[i] = 0;
       S.glyph[i] = choice(DENSE_GLYPHS);
       S.alpha[i] = 1e-3;
+      S.tall[i] = 1;
+      S.owner[i] = owner;
+      S.lock[i] = 0;
+      S.top = Math.max(S.top, i + 1);
     }
   };
 
@@ -409,22 +418,20 @@ page.run(async pg => {
     return [head, ctrl, base];
   };
 
-  const drop = () => {
-    const h = S.held;
-    S.held = null;
-    if (!h) return;
-    const old = S.fall;
-    if (old) { S.fl[old.i].state = 3; S.fl[old.i].t = 0; }   // a flower still falling: its place starts to grow again now
-    S.fall = { ...h, v: [0, 0], t: 0 };
+  const land = f => { S.fl[f.i].state = 3; S.fl[f.i].t = 0; };   // the place of a flower that fell starts to grow again
+  const drop = h => {
+    S.helds = S.helds.filter(q => q !== h);
+    if (S.falls.length >= S.most) land(S.falls.shift());      // a flower still falling
+    S.falls.push({ ...h, v: [0, 0], t: 0 });
   };
 
-  const heldMotion = (h, dt, t) => {
+  const heldMotion = (h, dt, t, blow) => {
     // the picked flower is held by its stem: the part above the fingers (with the head) and the part hanging below them
     // each lean on soft springs, so the stem stays bowed, sways gently, lags behind the hand and wobbles when the hand
     // stops or shakes; a blow pushes the head away
     const vx = (h.vel || [0, 0])[0];
-    const bd = S.blow_dir || [0, 1];
-    let tgt = h.rest_h - 0.30 * vx + 0.05 * Math.sin(t * 1.4 + h.ph) + 0.25 * S.blow * bd[0];
+    const bd = h.blow_dir || [0, 1];
+    let tgt = h.rest_h - 0.30 * vx + 0.05 * Math.sin(t * 1.4 + h.ph) + 0.25 * blow * bd[0];
     h.thv += (40 * (tgt - h.th) - 3.2 * h.thv) * dt;
     h.th = clampv(h.th + h.thv * dt, -1, 1);
     tgt = h.rest_b + 0.45 * vx + 0.04 * Math.sin(t * 1.1 + h.ph * 2);
@@ -435,17 +442,26 @@ page.run(async pg => {
   };
 
   const handsStep = (dt, t) => {
-    const hands = readHands();
-    let held = S.held, seen = false;
-    hands.slice(0, 2).forEach((h, i) => {
-      const p = h.map(pic);
+    const hands = readHands().map(({ id, p: q }) => {
+      const p = q.map(pic);
       const palm = Math.max(1e-3, Math.hypot(p[0][0] - p[9][0], p[0][1] - p[9][1]));
       const d = Math.hypot(p[4][0] - p[8][0], p[4][1] - p[8][1]) / palm;
-      const was = S.pinch[i];
-      const now = d < (was ? PINCH_OFF : PINCH_ON);
-      S.pinch[i] = now;
-      const pt = [(p[4][0] + p[8][0]) / 2, (p[4][1] + p[8][1]) / 2];
-      if (now && !held) {                            // pinched fingers take the first flower they touch
+      const was = S.pinch.get(id) || {};
+      const now = d < (was.on ? PINCH_OFF : PINCH_ON), pt = [(p[4][0] + p[8][0]) / 2, (p[4][1] + p[8][1]) / 2];
+      S.pinch.set(id, { on: now, t });
+      return { id, now, pt };
+    });
+    for (const [id, q] of S.pinch) if (t - q.t > 0.6) S.pinch.delete(id);
+    // a hand that was lost and comes back with a flower still waiting for it takes that flower again
+    for (const h of S.helds) {
+      if (hands.some(q => q.id === h.hand)) continue;
+      const free = hands.filter(q => !S.helds.some(o => o.hand === q.id)), far = q => Math.hypot(q.pt[0] - h.pt[0], q.pt[1] - h.pt[1]);
+      const next = free.sort((a, b) => far(a) - far(b))[0];
+      if (next && (S.most === 1 || far(next) < 0.5)) h.hand = next.id;
+    }
+    for (const { id, now, pt } of hands) {
+      let held = S.helds.find(q => q.hand === id);
+      if (now && !held && S.helds.length < S.most) {   // pinched fingers take the first flower they touch
         let best = -1, bd = 1e9;
         S.fl.forEach((f, k) => {
           if (f.state !== 0) return;
@@ -461,64 +477,72 @@ page.run(async pg => {
           const f = S.fl[best];
           f.state = 1; f.t = 0;
           const bend = (Math.random() < 0.5 ? 1 : -1) * uniform(0.16, 0.3);
-          held = S.held = { i: best, hand: i, s: f.s, L: f.L, ph: f.ph, br: 1, full: f.full, pt, swing: 0, age: 0,
-            rest_h: bend, rest_b: bend * 0.7, th: bend, thv: 0, tb: bend * 0.7, tbv: 0, off: [0, 0] };
+          held = { no: S.count++, i: best, hand: id, s: f.s, L: f.L, ph: f.ph, br: 1, full: f.full, pt, swing: 0, age: 0, lost: 0,
+            rest_h: bend, rest_b: bend * 0.7, th: bend, thv: 0, tb: bend * 0.7, tbv: 0, off: [0, 0],
+            acc: 0, shake_acc: 0, quiet: 0, blowing: false, blow: 0, blow_dir: null };
+          S.helds.push(held);
           const [hd] = flower(f, t, S.blow);
           const [h0] = heldGeo(held);
           held.off = [hd[0] - h0[0], hd[1] - h0[1]];        // the flower slides from where it stood into the hand
         }
       }
-      if (held && held.hand === i) {
-        seen = true;
+      if (held) {
+        held.seen = t;
         held.open_t = now ? 0 : (held.open_t || 0) + dt;
         if (now || held.open_t < LET_GO) {
-          held.swing += ((pt[0] - held.pt[0]) * 6 - held.swing) * Math.min(1, dt * 6);
-          const v = [(pt[0] - held.pt[0]) / Math.max(dt, 1e-3), (pt[1] - held.pt[1]) / Math.max(dt, 1e-3)];
+          // with several people the hands are looked at less often: the flower glides from one place to the next
+          const to = pg.tracker.crowd ? [0, 1].map(c => held.pt[c] + (pt[c] - held.pt[c]) * (1 - Math.exp(-dt * 22))) : pt;
+          held.swing += ((to[0] - held.pt[0]) * 6 - held.swing) * Math.min(1, dt * 6);
+          const v = [(to[0] - held.pt[0]) / Math.max(dt, 1e-3), (to[1] - held.pt[1]) / Math.max(dt, 1e-3)];
           const hv = held.vel || [0, 0], kk = Math.min(1, dt * 10);
           held.vel = [hv[0] + (v[0] - hv[0]) * kk, hv[1] + (v[1] - hv[1]) * kk];
           const sp = Math.hypot(v[0], v[1]);                 // raw speed: a quick shake is fast but goes nowhere
           held.shake = (held.shake || 0) + (sp - (held.shake || 0)) * Math.min(1, dt * 6);
-          held.pt = pt;
-        } else { drop(); held = null; }
+          held.pt = to;
+        } else drop(held);
       }
-    });
-    if (S.held && !seen) {
-      S.lost += dt;
-      if (S.lost > HOLD_LOST) drop();
-    } else S.lost = 0;
+    }
+    for (const h of S.helds) {
+      h.lost = h.seen === t ? 0 : h.lost + dt;
+      if (h.lost > HOLD_LOST) drop(h);
+    }
   };
 
-  const horseStep = (dt, t) => {
+  const horsesStep = (dt, t) => {
+    for (const h of S.helds) if (S.horses.length < S.most && !S.horses.some(H => H.from === h)) saddle(h);
+    for (const H of S.horses) horseStep(H, dt, t);
+    S.horses = S.horses.filter(H => !H.gone);
+  };
+  const saddle = held => {
     // the seeds blown off the flower fly away as the horse: as soon as the first seeds leave, a horse starts to gallop
     // off in the direction of the breath (the frames are mirrored when blowing to the left); every seed is given its own
     // character cell of that running horse, puffs out on the breath, then is drawn into its place and turns into that
     // character. Characters fly off the back and turn into seeds again.
-    let H = S.horse;
-    const held = S.held;
-    if (!H) {
-      let fresh = false;
-      for (let i = 0; i < MAX_SEEDS; i++) if (S.kind[i] === 1 && S.alpha[i] > 0 && S.age[i] < 0.3) { fresh = true; break; }
-      if (!held || !fresh) return;
-      const [head] = heldGeo(held);
-      const bd = S.blow_dir || [1, 0.5];
-      const sgn = Math.abs(bd[0]) > 0.3 ? (bd[0] > 0 ? 1 : -1) : (head[0] < 0.15 ? 1 : -1);   // blown to one side: run that way; else to the side with more room
-      const need = Math.max(...cells.map(c => c.uv.length));
-      const half = 0.8 * HORSE_H;
-      const x = clampv(head[0] + sgn * 0.35 * HORSE_H, -ASP / 2 + half, ASP / 2 - half);
-      S.horse = H = { t: 0, o: [x, clampv(head[1] + 0.05, -0.02, 0.16)], dir: sgn, scale: HORSE_H, frame: 0, members: [],
-        claimed: [], need, perm: shuffle([...Array(need).keys()]), alpha: 1, reveal: 1, dust: 0, v: 0 };
-      S.lock.fill(0);
-    }
+    let fresh = false;
+    for (let i = 0; i < S.top; i++) if (S.kind[i] === 1 && S.owner[i] === held.no && S.alpha[i] > 0 && S.age[i] < 0.3) { fresh = true; break; }
+    if (!fresh) return;
+    const [head] = heldGeo(held);
+    const bd = held.blow_dir || [1, 0.5];
+    const sgn = Math.abs(bd[0]) > 0.3 ? (bd[0] > 0 ? 1 : -1) : (head[0] < 0.15 ? 1 : -1);   // blown to one side: run that way; else to the side with more room
+    const need = Math.max(...cells.map(c => c.uv.length));
+    const scale = S.most > 1 ? 0.7 * HORSE_H : HORSE_H;    // smaller when several may run at once
+    const half = 0.8 * scale;
+    const x = clampv(head[0] + sgn * 0.35 * scale, -ASP / 2 + half, ASP / 2 - half);
+    S.horses.push({ from: held, t: 0, o: [x, clampv(head[1] + 0.05, -0.02, 0.16)], dir: sgn, scale, frame: 0, members: [],
+      claimed: [], need, perm: shuffle([...Array(need).keys()]), alpha: 1, reveal: 1, dust: 0, v: 0 });
+  };
+  const horseStep = (H, dt, t) => {
+    const held = S.helds.includes(H.from) ? H.from : null;
     H.t += dt;
     // claim fresh seeds until every cell has one; when the blowing stops, the last seeds leave the flower and join
     if (H.members.length < H.need) {
-      if (held && (S.quiet > 0.15 || H.t > 0.4) && H.t > 0.15 && held.full > 0) {
+      if (held && (held.quiet > 0.15 || H.t > 0.4) && H.t > 0.15 && held.full > 0) {
         const [head] = heldGeo(held);
-        spawn(H.need - H.members.length, head, HEAD_R * held.s, S.blow_dir || [1, 0.5], 0.4, 1);
+        spawn(H.need - H.members.length, head, HEAD_R * held.s, held.blow_dir || [1, 0.5], 0.4, 1, held.no);
         held.full = 0;
       }
-      for (let i = 0; i < MAX_SEEDS && H.members.length < H.need; i++) {
-        if (S.kind[i] === 1 && S.alpha[i] > 0 && S.age[i] < 0.6) { S.kind[i] = 4; H.members.push(i); H.claimed.push(H.t); }
+      for (let i = 0; i < S.top && H.members.length < H.need; i++) {
+        if (S.kind[i] === 1 && S.owner[i] === H.from.no && S.alpha[i] > 0 && S.age[i] < 0.6) { S.kind[i] = 4; H.members.push(i); H.claimed.push(H.t); }
       }
     }
     const keepM = [], keepC = [];
@@ -573,6 +597,7 @@ page.run(async pg => {
         S.glyph[i] = g;
         S.rot[i] *= 0.85;
         S.alpha[i] = H.alpha;
+        S.tall[i] = H.scale / HORSE_H;
       });
       // characters fly off the back and turn into seeds again
       H.dust += DUST * dt * Math.min(1, lockedList.length / Math.max(1, 0.5 * H.need));
@@ -590,20 +615,22 @@ page.run(async pg => {
           S.size[i] = HEAD_R * 0.3 * uniform(0.7, 1.0);
           S.rot[i] = 0; S.spin[i] = uniform(-1.5, 1.5);
           S.morph[i] = 1; S.glyph[i] = S.glyph[src];
-          S.alpha[i] = H.alpha;
+          S.alpha[i] = H.alpha; S.tall[i] = H.scale / HORSE_H;
+          S.top = Math.max(S.top, i + 1);
         }
       }
     }
     const edge = H.dir * H.o[0] - 0.8 * H.scale;
     if (edge > ASP / 2 || H.t > RUN) {
       for (const i of m) { S.alpha[i] = 0; S.kind[i] = 0; S.lock[i] = 0; }
-      S.horse = null;
+      H.gone = true;
     }
   };
 
   const seedsStep = (dt, t) => {
     const damp = Math.exp(-0.9 * dt);
-    for (let i = 0; i < MAX_SEEDS; i++) {
+    while (S.top > 0 && !(S.alpha[S.top - 1] > 0)) S.top--;
+    for (let i = 0; i < S.top; i++) {
       if (!(S.alpha[i] > 0) || S.kind[i] === 4) continue;
       const px = S.pos[2 * i], py = S.pos[2 * i + 1];
       const [cx, cy] = curl(px * 1.8, py * 1.8, t * 0.25);
@@ -615,10 +642,7 @@ page.run(async pg => {
       S.age[i] += dt;
       const age = S.age[i], life = S.life[i];
       let a = clampv(age / 0.15, 0, 1) * clampv((life - age) / 1.0, 0, 1);
-      if (S.kind[i] === 3) {
-        S.morph[i] = clampv(1 - age / 1.4, 0, 1);
-        if (S.horse) a *= S.horse.alpha;
-      }
+      if (S.kind[i] === 3) S.morph[i] = clampv(1 - age / 1.4, 0, 1);
       if (Math.abs(S.pos[2 * i]) > ASP / 2 + 0.2 || S.pos[2 * i + 1] > 0.75 || age >= life) a = 0;
       S.alpha[i] = a;
       if (a <= 0) S.kind[i] = 0;
@@ -626,7 +650,7 @@ page.run(async pg => {
   };
 
   const write = t => {
-    const n = S.fl.length, W = n + 1;
+    const n = S.fl.length, W = SLOTS;
     const set = (r, i, v) => ftex.set(v, (r * W + i) * 4);
     S.fl.forEach((f, i) => {
       const [head, ctrl, full] = flower(f, t, S.blow);
@@ -635,19 +659,21 @@ page.run(async pg => {
       set(2, i, [f.br, 0.0035 * f.s, full > 0.01 ? 1 : 0, 1]);
       set(3, i, [f.ph, 0, 0, 0]);
     });
-    const h = S.held || S.fall;
-    if (h) {
+    for (let k = 0; k < 2 * HOLD_MOST; k++) {
+      const held = k < S.helds.length, h = held ? S.helds[k] : S.falls[k - S.helds.length], at = n + k;
+      if (!h) { set(2, at, [0, 0, 0, 0]); continue; }
       const [head, ctrl, base] = heldGeo(h);
-      const fade = S.held ? 1 : Math.max(0, 1 - h.t / 1.2);
-      set(0, n, [head[0], head[1], HEAD_R * h.s, h.full]);
-      set(1, n, [base[0], base[1], ctrl[0], ctrl[1]]);
-      set(2, n, [fade, 0.0035 * h.s, fade > 0 ? 1 : 0, fade > 0 ? 1 : 0]);
-      set(3, n, [h.ph, 0, 0, 0]);
-    } else set(2, n, [0, 0, 0, 0]);
+      const fade = held ? 1 : Math.max(0, 1 - h.t / 1.2);
+      set(0, at, [head[0], head[1], HEAD_R * h.s, h.full]);
+      set(1, at, [base[0], base[1], ctrl[0], ctrl[1]]);
+      set(2, at, [fade, 0.0035 * h.s, fade > 0 ? 1 : 0, fade > 0 ? 1 : 0]);
+      set(3, at, [h.ph, 0, 0, 0]);
+    }
     const half = GRID_N * GRID_N / 2 * 4;
-    for (let i = 0; i < MAX_SEEDS; i++) {
-      stex.set([S.pos[2 * i], S.pos[2 * i + 1], S.size[i], S.alpha[i]], i * 4);
-      stex.set([S.morph[i], S.glyph[i], S.rot[i], 1], half + i * 4);
+    for (let i = 0; i < S.top; i++) {
+      const a = i * 4, b = half + a;
+      stex[a] = S.pos[2 * i]; stex[a + 1] = S.pos[2 * i + 1]; stex[a + 2] = S.size[i]; stex[a + 3] = S.alpha[i];
+      stex[b] = S.morph[i]; stex[b + 1] = S.glyph[i]; stex[b + 2] = S.rot[i]; stex[b + 3] = S.tall[i];
     }
     upload(tex.flowers, ftex);
     upload(tex.seeds, stex);
@@ -665,7 +691,7 @@ page.run(async pg => {
       if (f.leant !== undefined) add(f.x, f.s, Math.abs(a - f.leant) / gone);
       f.leant = a;
     }
-    if (S.held) add(S.held.pt[0], 12, 0.25 * Math.abs(S.held.thv));      // the one in your hand
+    for (const h of S.helds) add(h.pt[0], 12, 0.25 * Math.abs(h.thv));   // the ones in the hands
     breeze.follow(sum.map((v, i) => v / Math.max(all[i], 1e-6)), dt);
   };
 
@@ -673,63 +699,59 @@ page.run(async pg => {
     const keys = [!!pg.keys['1'], !!pg.keys['2']];
     if (keys[0] && !S.keys[0]) reset();
     S.keys = keys;
-    let face = readFace();
-    if (face) { S.last_face = face; S.face_t = 0; }     // the hand and the flower often hide the mouth: keep the last face
-    else {
-      S.face_t += dt;
-      if (S.face_t < FACE_KEEP) face = S.last_face;
-    }
-    const raw = blowLevel(dt, face);
-    S.blow_t = raw > 0.1 ? S.blow_t + dt : 0;
-    S.blow = S.blow_t >= BLOW_HOLD ? raw : 0;
+    const people = readPeople(dt);
+    S.most = people.length > 1 || pg.tracker.crowd ? HOLD_MOST : Math.max(1, S.helds.length);   // one flower for one person
+    blowLevels(dt, people);
     handsStep(dt, now);
-    const held = S.held;
-    let near = false;
-    if (held) {
+    const far = (q, at) => (q.face ? Math.hypot(at[0] - q.face.mouth[0], at[1] - q.face.mouth[1]) : 0);
+    const busy = new Set();                             // people with a flower that still has seeds
+    for (const held of S.helds) {
       held.age += dt;
-      const [head] = heldGeo(held);
-      near = !face || Math.hypot(head[0] - face.mouth[0], head[1] - face.mouth[1]) < BLOW_NEAR;
-    }
-    if (held && near && held.age > PICK_GRACE && S.blow > 0.08 && held.full > 0.005) {
-      const [head] = heldGeo(held);
-      let d = face ? [head[0] - face.mouth[0], head[1] - face.mouth[1]] : [0.55, 0];
-      let l = Math.hypot(d[0], d[1]) + 1e-6;
-      d = [d[0] / l, d[1] / l + 0.6];
-      l = Math.hypot(d[0], d[1]);
-      d = [d[0] / l, d[1] / l];
-      S.blow_dir = d;
-      S.acc += RELEASE * S.blow * dt + (S.blowing ? 0 : BURST);
-      S.blowing = true;
-      const n = Math.min(Math.floor(S.acc), Math.floor(held.full * SEEDS_PER_HEAD) + 1);
-      S.acc -= n;
-      spawn(n, head, HEAD_R * held.s, d, S.blow, 1);
-      held.full = Math.max(0, held.full - n / SEEDS_PER_HEAD);
-      S.quiet = 0;
-    } else {
-      S.quiet += dt;
-      S.blowing = false;
-    }
-    if (held && held.full > 0.005 && held.age > PICK_GRACE) {   // shaking the flower: seeds fall off
-      const shk = ss(SHAKE[0], SHAKE[1], held.shake || 0);
-      if (shk > 0) {
-        S.shake_acc += SHAKE_RATE * shk * dt;
-        const n = Math.min(Math.floor(S.shake_acc), Math.floor(held.full * SEEDS_PER_HEAD) + 1);
-        S.shake_acc -= n;
-        if (n) {
-          const [head] = heldGeo(held);
-          const hv = held.vel || [0, 0], l = Math.hypot(hv[0], hv[1]) + 1e-6;
-          spawn(n, head, HEAD_R * held.s, [0.6 * hv[0] / l, 0.6 * hv[1] / l - 0.5], 0.25 * shk, 2);
-          held.full = Math.max(0, held.full - n / SEEDS_PER_HEAD);
+      let [head] = heldGeo(held);
+      const q = people.reduce((a, b) => (far(b, head) < far(a, head) ? b : a)), { face } = q;     // it is blown at by the nearest mouth
+      held.blow = q.blow;
+      if (held.full > 0.005) busy.add(q);
+      if (far(q, head) < BLOW_NEAR && held.age > PICK_GRACE && q.blow > 0.08 && held.full > 0.005) {
+        let d = face ? [head[0] - face.mouth[0], head[1] - face.mouth[1]] : [0.55, 0];
+        let l = Math.hypot(d[0], d[1]) + 1e-6;
+        d = [d[0] / l, d[1] / l + 0.6];
+        l = Math.hypot(d[0], d[1]);
+        d = [d[0] / l, d[1] / l];
+        held.blow_dir = d;
+        held.acc += RELEASE * q.blow * dt + (held.blowing ? 0 : BURST);
+        held.blowing = true;
+        const n = Math.min(Math.floor(held.acc), Math.floor(held.full * SEEDS_PER_HEAD) + 1);
+        held.acc -= n;
+        spawn(n, head, HEAD_R * held.s, d, q.blow, 1, held.no);
+        held.full = Math.max(0, held.full - n / SEEDS_PER_HEAD);
+        held.quiet = 0;
+      } else {
+        held.quiet += dt;
+        held.blowing = false;
+      }
+      if (held.full > 0.005 && held.age > PICK_GRACE) {         // shaking the flower: seeds fall off
+        const shk = ss(SHAKE[0], SHAKE[1], held.shake || 0);
+        if (shk > 0) {
+          held.shake_acc += SHAKE_RATE * shk * dt;
+          const n = Math.min(Math.floor(held.shake_acc), Math.floor(held.full * SEEDS_PER_HEAD) + 1);
+          held.shake_acc -= n;
+          if (n) {
+            [head] = heldGeo(held);
+            const hv = held.vel || [0, 0], l = Math.hypot(hv[0], hv[1]) + 1e-6;
+            spawn(n, head, HEAD_R * held.s, [0.6 * hv[0] / l, 0.6 * hv[1] / l - 0.5], 0.25 * shk, 2);
+            held.full = Math.max(0, held.full - n / SEEDS_PER_HEAD);
+          }
         }
       }
     }
-    if ((!held || held.full <= 0.005) && S.blow > 0.12) {    // blowing at the garden: every flower loses its seeds
-      const mouth = face ? face.mouth : [0, 0.25];
+    for (const q of people) {                                   // blowing at the garden: every flower loses its seeds
+      if (busy.has(q) || q.blow <= 0.12) continue;
+      const mouth = q.face ? q.face.mouth : [0, 0.25];
       for (const f of S.fl) {
         if (f.state !== 0 || f.full <= 0) continue;
         const [hd] = flower(f, now, S.blow);
         const dx = hd[0] - mouth[0], dy = hd[1] - mouth[1];
-        const rate = STRIP * S.blow * (0.55 + 0.45 * Math.exp(-(dx * dx + dy * dy) / 0.3));   // nearest go first
+        const rate = STRIP * q.blow * (0.55 + 0.45 * Math.exp(-(dx * dx + dy * dy) / 0.3));   // nearest go first
         const loss = Math.min(f.full, rate * dt);
         f.full -= loss;
         f.bald = 0;
@@ -740,7 +762,7 @@ page.run(async pg => {
           const l = Math.hypot(dx, dy) + 1e-6;
           let d = [dx / l, dy / l + 0.9];
           const m = Math.hypot(d[0], d[1]);
-          spawn(n, hd, HEAD_R * f.s, [d[0] / m, d[1] / m], S.blow * 0.7, 2);
+          spawn(n, hd, HEAD_R * f.s, [d[0] / m, d[1] / m], q.blow * 0.7, 2);
         }
       }
     }
@@ -750,25 +772,22 @@ page.run(async pg => {
         if (f.bald > REFILL[0]) f.full = Math.min(1, f.full + dt / REFILL[1]);
       }
     }
-    if (held) heldMotion(held, dt, now);
-    const fall = S.fall;
-    if (fall) {
-      heldMotion(fall, dt, now);
-      fall.t += dt;
-      fall.v[1] -= 0.6 * dt;
-      fall.pt = [fall.pt[0] + fall.v[0] * dt, fall.pt[1] + fall.v[1] * dt];
-      if (fall.t > 1.2) {
-        S.fall = null;
-        S.fl[fall.i].state = 3; S.fl[fall.i].t = 0;
-      }
+    for (const h of S.helds) heldMotion(h, dt, now, h.blow);
+    for (const f of S.falls) {
+      heldMotion(f, dt, now, S.blow);
+      f.t += dt;
+      f.v[1] -= 0.6 * dt;
+      f.pt = [f.pt[0] + f.v[0] * dt, f.pt[1] + f.v[1] * dt];
+      if (f.t > 1.2) land(f);
     }
+    S.falls = S.falls.filter(f => f.t <= 1.2);
     for (const f of S.fl) {
       if (f.state === 3) {
         f.t += dt;
         if (f.t >= REGROW) { f.state = 0; f.t = 0; }
       }
     }
-    horseStep(dt, now);
+    horsesStep(dt, now);
     seedsStep(dt, now);
     listen(dt, now);
     write(now);
@@ -786,10 +805,10 @@ page.run(async pg => {
     begin(gl, rt.flowers, [0, 0, 0, 0]);
     const opt = { cam: view, blend: 'premult', depthTest: false, depthWrite: false };
     draw(sh.grass, geo.grass, { ...opt, instances: 2400, uniforms: { uGrass: [2400, time, ASP, S.blow] } });
-    draw(sh.stem, geo.stem, { ...opt, instances: S.fl.length + 1, uniforms: { sFlowers: tex.flowers } });
-    draw(sh.head, geo.card, { ...opt, instances: S.fl.length + 1, uniforms: { sFlowers: tex.flowers } });
-    draw(sh.seed, geo.card, { ...opt, instances: MAX_SEEDS, uniforms: { sSeeds: tex.seeds, sGlyphs: tex.glyphs,
-      uSeed: [(S.horse ? S.horse.scale : HORSE_H) / 44, GRID_N, 0, 0] } });
+    draw(sh.stem, geo.stem, { ...opt, instances: SLOTS, uniforms: { sFlowers: tex.flowers } });
+    draw(sh.head, geo.card, { ...opt, instances: SLOTS, uniforms: { sFlowers: tex.flowers } });
+    if (S.top) draw(sh.seed, geo.card, { ...opt, instances: S.top, uniforms: { sSeeds: tex.seeds, sGlyphs: tex.glyphs,
+      uSeed: [HORSE_H / 44, GRID_N, 0, 0] } });
     end(gl, rt.flowers);
 
     // their glow (like a Bloom TOP: the bright parts, spread wide and soft, a quarter as strong)

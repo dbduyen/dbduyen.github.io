@@ -186,7 +186,7 @@ void main() {
 	vec4 a = texelFetch(sSeeds, ivec2(i % n, i / n), 0);
 	vec4 b = texelFetch(sSeeds, ivec2(i % n, i / n + n / 2), 0);
 	float morph = b.x;
-	float half_ = mix(a.z, uSeed.x * 0.4, morph);
+	float half_ = mix(a.z, uSeed.x * 0.4 * b.w, morph);
 	float ang = b.z * (1.0 - morph);
 	vec2 c = TDPos().xy * 2.0;
 	vec2 rc = vec2(c.x * cos(ang) - c.y * sin(ang), c.x * sin(ang) + c.y * cos(ang));

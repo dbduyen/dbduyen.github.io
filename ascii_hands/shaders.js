@@ -30,9 +30,9 @@ export const SIM_PIXEL = `// Pointcloud motion, one pixel per character cell: ev
 // The fingertips blow the particles out of their way (outwards, along the hand's motion, with a random
 // scatter and a slight lift); a weak spring and strong damping then pull them slowly back home, so the
 // picture dissolves where the hand passes and reassembles by itself.
-uniform vec4 uA1;    // hand 1: last tip xy, current tip zw
-uniform vec4 uA2;    // hand 2
-uniform vec4 uOn;    // x hand 1 visible, y hand 2 visible, z hand radius (fraction of height), w push per frame
+uniform vec4 uTip[6];  // every hand: last tip xy, current tip zw
+uniform vec4 uSeen[2]; // is that hand there: 0 to 3, 4 and 5
+uniform vec4 uOn;    // z hand radius (fraction of height), w push per frame
 uniform vec4 uSim;   // x spring, y damping, z time, w scatter
 out vec4 fragColor;
 
@@ -59,8 +59,10 @@ void main() {
 	vec4 s = texelFetch(sTD2DInputs[0], ivec2(gl_FragCoord.xy), 0);
 	vec2 off = s.xy, vel = s.zw;
 	vec2 p = vUV.st + off;
-	vel += blow(p, uA1, uOn.x, asp, gl_FragCoord.xy);
-	vel += blow(p, uA2, uOn.y, asp, gl_FragCoord.xy + 7.0);
+	for (int i = 0; i < 6; i++) {
+		float on = uSeen[i / 4][i % 4];
+		if (on > 0.0) vel += blow(p, uTip[i], on, asp, gl_FragCoord.xy + 7.0 * float(i));
+	}
 	vel -= off * uSim.x;
 	vel *= uSim.y;
 	off += vel;

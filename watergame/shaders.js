@@ -239,9 +239,9 @@ vec3 hands(vec3 col, vec2 p, float t)
     float ac = ts.x / ts.y, aw = CAMR.z / CAMR.w;
     vec2 sc = ac > aw ? vec2(aw / ac, 1.0) : vec2(1.0, ac / aw);
     int nh = int(D(4, 3).x + 0.5);
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < 6; i++) {
         if (i >= nh) break;
-        vec4 h = D(i, 3);
+        vec4 h = D(8 + i, 3);
         vec2 c = CAMR.xy + ((h.xy - 0.5) / sc + 0.5) * CAMR.zw;
         float d = length(p - c);
         float pinch = h.z;

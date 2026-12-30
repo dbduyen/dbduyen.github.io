@@ -66,7 +66,7 @@ page.run(async pg => {
   const blur = makeBlur(gl, 1280, 720, { preshrink: 1 });
 
   await pg.sound.load('key', 'key.flac');
-  const S = { time: 0, hands: [], handFrame: -1, pinched: [false, false], press_t: [-9, -9], open_t: [0, 0], force: [1, 1],
+  const S = { time: 0, hands: [], handFrame: -1, pinch: new Map(), pinched: [false, false], press_t: [-9, -9], force: [1, 1],
     win_t: null, bubbles: [], seg: new Map(), data: new Float32Array(8 * 64 * 4) };
 
   const scatter = () => {
@@ -91,7 +91,7 @@ page.run(async pg => {
       const palm = Math.max(Math.hypot(p[0][0] - p[9][0], p[0][1] - p[9][1]), 1e-3);
       const gap = Math.hypot(p[4][0] - p[8][0], p[4][1] - p[8][1]) / palm;
       const mid = [(p[4][0] + p[8][0]) / 2, (p[4][1] + p[8][1]) / 2];
-      return { at: mid, gap, side: mid[0] < 0.5 ? 0 : 1 };
+      return { id: h.id, at: mid, gap, side: mid[0] < 0.5 ? 0 : 1 };
     });
     return S.hands;
   };
@@ -105,20 +105,25 @@ page.run(async pg => {
     }
   };
   const press = hands => {
-    // a pinch on a side presses that side's button once; a quick snap pushes harder than a slow squeeze
-    for (const side of [0, 1]) {
-      const mine = hands.filter(h => h.side === side);
-      const gap = mine.length ? Math.min(...mine.map(h => h.gap)) : 9;
-      if (gap > PINCH[1]) S.open_t[side] = S.time;
-      if (!S.pinched[side] && gap < PINCH[0]) {
-        S.pinched[side] = true;
+    // a pinch on a side presses that side's button once; a quick snap pushes harder than a slow squeeze. Every hand presses for
+    // itself, so two people can play on one side.
+    S.pinched = [false, false];
+    for (const { id, gap, side } of hands) {
+      let q = S.pinch.get(id);
+      if (!q || q.side !== side) S.pinch.set(id, q = { side, on: false, open: q ? q.open : S.time });
+      q.seen = S.time;
+      if (gap > PINCH[1]) q.open = S.time;
+      if (!q.on && gap < PINCH[0]) {
+        q.on = true;
         S.press_t[side] = S.time;
-        const took = S.time - S.open_t[side];
+        const took = S.time - q.open;
         S.force[side] = FORCE[1] - (FORCE[1] - FORCE[0]) * Math.min(1, Math.max(0, (took - 0.08) / 0.45));
         spray(side);
         pg.sound.play('key', { gain: BEEP, pan: side ? 0.35 : -0.35 });
-      } else if (S.pinched[side] && gap > PINCH[1]) S.pinched[side] = false;
+      } else if (q.on && gap > PINCH[1]) q.on = false;
+      if (q.on) S.pinched[side] = true;
     }
+    for (const [id, q] of S.pinch) if (S.time - q.seen > 0.6) S.pinch.delete(id);
   };
   const jet = side => {
     const k = S.time - S.press_t[side];
@@ -437,9 +442,9 @@ page.run(async pg => {
       put(1, i, nn[2], S.col[i], S.hook[i], 0);
     });
     S.bubbles.slice(0, BUBBLES).forEach((b, i) => put(2, i, b.x, b.y, b.r, 1));
-    hands.slice(0, 2).forEach((h, i) => {
+    hands.slice(0, 6).forEach((h, i) => {
       const pinch = 1 - Math.min(1, Math.max(0, (h.gap - PINCH[0]) / (PINCH[1] - PINCH[0])));
-      put(3, i, h.at[0], h.at[1], pinch, h.side);
+      put(3, 8 + i, h.at[0], h.at[1], pinch, h.side);
     });
     const pr = [0, 1].map(s => Math.max(0, 1 - (S.time - S.press_t[s]) / 0.35));
     put(3, 2, pr[0], pr[1], jet(0), jet(1));

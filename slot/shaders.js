@@ -253,10 +253,12 @@ vec2 camScale()
 
 vec2 camToScreen(vec2 cuv) { return CAMR.xy + ((cuv - 0.5) / camScale() + 0.5) * CAMR.zw; }
 
-vec4 eyes(vec4 dst, vec2 p, vec3 acc, float flash, float t)
+vec4 eyes(vec4 dst, vec2 p, vec3 acc, int who)
 {
     // one eye only: the one on the LEFT of the picture, thin 1 px corner marks and a dot on the iris
-    vec4 e0 = D(0, 2), e1 = D(1, 2);
+    int k = who * 6;                         // six pixels a person: two eyes, two irises, how much this one is blinking
+    vec4 e0 = D(k, 2), e1 = D(k + 1, 2);
+    float flash = D(k + 4, 2).x;
     bool first = camToScreen(e0.xy).x <= camToScreen(e1.xy).x;
     vec4 ed = first ? e0 : e1;
     vec2 c = camToScreen(ed.xy);
@@ -270,7 +272,7 @@ vec4 eyes(vec4 dst, vec2 p, vec3 acc, float flash, float t)
     vec3 col = mix(vec3(1.0), acc * 1.2, flash);
     dst = over(dst, col, max(hline, vline) * 0.9);
     // the iris follows where you look
-    vec2 ir = camToScreen(D(first ? 2 : 3, 2).xy);
+    vec2 ir = camToScreen(D(k + (first ? 2 : 3), 2).xy);
     float di = length(p - ir);
     dst = over(dst, acc, (1.0 - smoothstep(1.8, 2.6, di)) * 0.9);
     dst = over(dst, vec3(1.0), (1.0 - smoothstep(0.5, 1.2, di)) * 0.9);
@@ -484,7 +486,7 @@ void main()
     vec2 p = vec2(vUV.x, 1.0 - vUV.y) * SCR;
     vec4 g0 = D(0, 3), g1 = D(1, 3), g2 = D(2, 3);
     float m = g0.x, flash = g0.y, jack = g0.z, spinning = g0.w;
-    float blink = g1.x, face = g1.y, since = g1.z, t = g1.w;   // since = seconds since the reels stopped
+    float face = g1.y, since = g1.z, t = g1.w;   // since = seconds since the reels stopped
     float ready = g2.w;
     vec3 acc = mix(SODA, ZEN, m);
     vec3 tint = acc;
@@ -504,7 +506,7 @@ void main()
         cam *= 1.0 - 0.35 * smoothstep(-22.0, 0.0, sdc);                       // inner shadow
         cam += vec3(1.0) * 0.06 * smoothstep(0.35, 0.0, abs(w.x - w.y * 0.6 - 0.15));   // glass streak
         col = over(col, cam, smoothstep(0.5, -0.5, sdc));
-        col = eyes(col, p, acc, blink, t);
+        for (int i = 0; i < 3; i++) if (float(i) < face) col = eyes(col, p, acc, i);
     }
     vec4 ch = chrome(p, CAMR, 18.0, 10.0, tint);
     col = over(col, ch.rgb, ch.a);

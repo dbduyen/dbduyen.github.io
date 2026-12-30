@@ -12,12 +12,13 @@ void main() {
 
 export const BODY_MASK_PIXEL = `// Your body as a soft white shape on black, drawn from the body points: the torso, the arms and hands, the legs, the
 // neck, the head and your long hair. It hides the parts of the wings that are behind you and lights you up.
-// Input 0: body_data (8 texels, pixels with y up): 0 shoulders (left xy, right zw), 1 elbows, 2 wrists, 3 hips,
+// Input 0: body_data (one row a person, pixels with y up): 0 shoulders (left xy, right zw), 1 elbows, 2 wrists, 3 hips,
 // 4 head (xy middle, z radius, w torso length), 5 hand tips, 6 x on, 7 knees, 8 ankles.
 uniform vec4 uRes;     // xy picture size
 out vec4 fragColor;
 
-vec4 B(int i) { return texelFetch(sTD2DInputs[0], ivec2(i, 0), 0); }
+int who = 0;           // whose row
+vec4 B(int i) { return texelFetch(sTD2DInputs[0], ivec2(i, who), 0); }
 
 float seg(vec2 p, vec2 a, vec2 b, float r) {      // distance outside a capsule from a to b
 	vec2 pa = p - a, ba = b - a;
@@ -42,10 +43,8 @@ float quad(vec2 p, vec2 a, vec2 b, vec2 c, vec2 d) {   // distance outside a fou
 	return s * sqrt(dist);
 }
 
-void main() {
-	vec2 p = vUV.st * uRes.xy;
+float shape(vec2 p) {
 	vec4 sh = B(0), el = B(1), wr = B(2), hp = B(3), hd = B(4), tip = B(5);
-	if (B(6).x < 0.5) { fragColor = vec4(0.0); return; }
 	float t = hd.w;
 	vec2 sl = sh.xy, sr = sh.zw, hl = hp.xy, hr = hp.zw;
 	vec2 out_s = normalize(sl - sr) * t * 0.08, up = vec2(-out_s.y, out_s.x) * 0.6;
@@ -66,7 +65,16 @@ void main() {
 	d = min(d, seg(p, neck, hd.xy, t * 0.16));                // neck
 	d = min(d, length((p - hd.xy) / vec2(1.0, 1.22)) - hd.z);  // head
 	d = min(d, seg(p, hd.xy, neck - normalize(hd.xy - neck) * t * 0.3, hd.z * 1.15));   // long hair down the back
-	float m = 1.0 - smoothstep(-t * 0.02, t * 0.035, d);
+	return 1.0 - smoothstep(-t * 0.02, t * 0.035, d);
+}
+
+void main() {
+	vec2 p = vUV.st * uRes.xy;
+	float m = 0.0;
+	for (int k = 0; k < 3; k++) {
+		who = k;
+		if (B(6).x > 0.5) m = max(m, shape(p));
+	}
 	fragColor = TDOutputSwizzle(vec4(m, m, m, 1.0));
 }
 `;
@@ -85,23 +93,12 @@ export const COMPOSE_PIXEL = `// The finished picture, cybercore after your refe
 uniform vec4 uFx;      // x glitch 1..0 (fades out), y glitch seed, z time (seconds), w wings grown 0..1
 uniform vec4 uMix;     // x colour grade, y background characters, z wing glow, w interlace lines
 uniform vec4 uMix2;    // x brightness, y bloom, z pixelated blocks
-uniform vec4 uBox0;    // tracking frames: xy middle (pixels, y up), z half size, w opacity
-uniform vec4 uBox1;
-uniform vec4 uBox2;
-uniform vec4 uQ0;      // the tracking frames: 0 face, 1 heart, 2 heart panel, 3 hand A, 6 hand B (others unused):
-uniform vec4 uQ1;      // xy middle (pixels, y up), zw half width and half height
-uniform vec4 uQ2;
-uniform vec4 uQ3;
-uniform vec4 uQ4;
-uniform vec4 uQ5;
-uniform vec4 uQ6;
-uniform vec4 uQ7;
-uniform vec4 uQ8;
-uniform vec4 uQA0;     // their opacities, three a target (xyz)
-uniform vec4 uQA1;
-uniform vec4 uQA2;
-uniform vec4 uHeartUI;  // x the heart's beat phase 0..1, y beats a minute shown
-uniform vec4 uEdge;    // (not used)
+uniform vec4 uBox0;    // the first face's frame: xy middle (pixels, y up), z half size, w opacity
+uniform vec4 uQ[9];    // the tracking frames, three a person (face, hand, hand): xy middle (pixels, y up), zw half width and half height
+uniform vec4 uQA[3];   // their opacities, one person each (xyz)
+uniform vec4 uH[3];    // the hearts' frames
+uniform vec4 uPn[3];   // the small panels beside them
+uniform vec4 uHA[3];   // x opacity of a heart's frame, y of its panel, z beats a minute shown
 out vec4 fragColor;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -234,46 +231,51 @@ void main() {
 		vec3 m = picture((floor(px / 7.0) + 0.5) * 7.0 / res);
 		col = mix(col, mix(m, vec3(lum(m)) * vec3(0.82, 0.92, 1.15), 0.4), 0.85);
 	}
-	// few thin tracking frames: one shaped to your face, one to each hand, threads bent at right angles (the face to each
+	// few thin tracking frames, for everybody: one shaped to the face, one to each hand, threads bent at right angles (the face to each
 	// hand, hand to hand along the bottom), read-outs under them. With the robot heart showing they fade and the heart
 	// is tracked: a frame round it, a thread to a small panel showing its beats a minute.
-	vec4 Q[9] = vec4[](uQ0, uQ1, uQ2, uQ3, uQ4, uQ5, uQ6, uQ7, uQ8);
-	float A[3] = float[](uQA0.x, uQA1.x, uQA2.x);
-	vec4 M[3] = vec4[](Q[0], Q[3], Q[6]);
 	float ui = 0.0, halo = 0.0, d;
-	for (int t = 0; t < 3; t++) {
-		ui += rect(px, M[t], A[t]);
-		halo += rectGlow(px, M[t], A[t]);
-		if (A[t] > 0.0) {
-			vec2 lp = px - (M[t].xy + vec2(-M[t].z, -M[t].w - 13.0));
-			ui += 0.7 * A[t] * (number(lp, M[t].x) + number(lp - vec2(30.0, 0.0), M[t].y));
+	for (int k = 0; k < 3; k++) {
+		vec4 M[3] = vec4[](uQ[k * 3], uQ[k * 3 + 1], uQ[k * 3 + 2]);
+		float A[3] = float[](uQA[k].x, uQA[k].y, uQA[k].z);
+		if (A[0] + A[1] + A[2] <= 0.0) continue;
+		for (int t = 0; t < 3; t++) {
+			ui += rect(px, M[t], A[t]);
+			halo += rectGlow(px, M[t], A[t]);
+			if (A[t] > 0.0) {
+				vec2 lp = px - (M[t].xy + vec2(-M[t].z, -M[t].w - 13.0));
+				ui += 0.7 * A[t] * (number(lp, M[t].x) + number(lp - vec2(30.0, 0.0), M[t].y));
+			}
+		}
+		for (int t = 1; t < 3; t++) {                                      // the face to each hand
+			float on = min(A[0], A[t]);
+			if (on <= 0.0) continue;
+			float sx = sign(M[t].x - M[0].x);
+			d = elbow(px, vec2(M[0].x + sx * M[0].z * 0.6, M[0].y - M[0].w), vec2(M[t].x - sx * M[t].z * 0.4, M[t].y + M[t].w), false);
+			ui += on * (1.0 - smoothstep(0.3, 1.0, d)) * 0.34; halo += on * 0.8 * exp(-d * d / 16.0);
+		}
+		if (min(A[1], A[2]) > 0.0) {                                      // hand to hand along the bottom
+			float by = min(M[1].y - M[1].w, M[2].y - M[2].w) - 18.0;
+			vec2 a1 = vec2(M[1].x, M[1].y - M[1].w), a2 = vec2(M[2].x, M[2].y - M[2].w);
+			d = min(min(seg(px, a1, vec2(a1.x, by)), seg(px, vec2(a1.x, by), vec2(a2.x, by))), seg(px, vec2(a2.x, by), a2));
+			float on = min(A[1], A[2]);
+			ui += on * (1.0 - smoothstep(0.3, 1.0, d)) * 0.3; halo += on * 0.7 * exp(-d * d / 16.0);
 		}
 	}
-	for (int t = 1; t < 3; t++) {                                          // the face to each hand
-		float on = min(A[0], A[t]);
-		if (on <= 0.0) continue;
-		float sx = sign(M[t].x - M[0].x);
-		d = elbow(px, vec2(M[0].x + sx * M[0].z * 0.6, M[0].y - M[0].w), vec2(M[t].x - sx * M[t].z * 0.4, M[t].y + M[t].w), false);
-		ui += on * (1.0 - smoothstep(0.3, 1.0, d)) * 0.34; halo += on * 0.8 * exp(-d * d / 16.0);
-	}
-	if (min(A[1], A[2]) > 0.0) {                                          // hand to hand along the bottom
-		float by = min(M[1].y - M[1].w, M[2].y - M[2].w) - 18.0;
-		vec2 a1 = vec2(M[1].x, M[1].y - M[1].w), a2 = vec2(M[2].x, M[2].y - M[2].w);
-		d = min(min(seg(px, a1, vec2(a1.x, by)), seg(px, vec2(a1.x, by), vec2(a2.x, by))), seg(px, vec2(a2.x, by), a2));
-		float on = min(A[1], A[2]);
-		ui += on * (1.0 - smoothstep(0.3, 1.0, d)) * 0.3; halo += on * 0.7 * exp(-d * d / 16.0);
-	}
-	float aH = uQA0.y, aP = uQA0.z;                                       // the heart
-	vec4 H = Q[1], Pn = Q[2];
-	ui += rect(px, H, aH); halo += rectGlow(px, H, aH);
-	ui += rect(px, Pn, aP); halo += rectGlow(px, Pn, aP);
-	if (aP > 0.0) {
-		d = elbow(px, vec2(H.x + H.z, H.y + H.w * 0.5), vec2(Pn.x - Pn.z, Pn.y), true);
-		ui += aP * (1.0 - smoothstep(0.3, 1.0, d)) * 0.36; halo += aP * 0.8 * exp(-d * d / 16.0);
-		vec2 lp = px - (Pn.xy + vec2(-12.0, -3.0));                        // beats a minute, in the middle of the panel
-		ui += 0.85 * aP * number(lp, uHeartUI.y);
-		vec2 lp2 = px - (H.xy + vec2(-H.z, -H.w - 13.0));                  // where the heart is, under its frame
-		ui += 0.6 * aH * (number(lp2, H.x) + number(lp2 - vec2(30.0, 0.0), H.y));
+	for (int k = 0; k < 3; k++) {                                         // the hearts
+		float aH = uHA[k].x, aP = uHA[k].y;
+		if (aH <= 0.0) continue;
+		vec4 H = uH[k], Pn = uPn[k];
+		ui += rect(px, H, aH); halo += rectGlow(px, H, aH);
+		ui += rect(px, Pn, aP); halo += rectGlow(px, Pn, aP);
+		if (aP > 0.0) {
+			d = elbow(px, vec2(H.x + H.z, H.y + H.w * 0.5), vec2(Pn.x - Pn.z, Pn.y), true);
+			ui += aP * (1.0 - smoothstep(0.3, 1.0, d)) * 0.36; halo += aP * 0.8 * exp(-d * d / 16.0);
+			vec2 lp = px - (Pn.xy + vec2(-12.0, -3.0));                    // beats a minute, in the middle of the panel
+			ui += 0.85 * aP * number(lp, uHA[k].z);
+			vec2 lp2 = px - (H.xy + vec2(-H.z, -H.w - 13.0));              // where the heart is, under its frame
+			ui += 0.6 * aH * (number(lp2, H.x) + number(lp2 - vec2(30.0, 0.0), H.y));
+		}
 	}
 	vec2 cd = min(px, res - px);
 	if (min(cd.x, cd.y) > 22.0 && min(cd.x, cd.y) < 23.2 && max(cd.x, cd.y) < 62.0) ui += 0.55;

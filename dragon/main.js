@@ -105,7 +105,7 @@ page.run(async pg => {
 
   const d = new Dragon(rig);
   d.fold.x = 1;
-  const S = { d, time: 0, seen: -1, hands: [], here: false, grow: 0, front: false, since: { open: 0, fist: 0, one: 0 }, trail: [], still: 0, used: false,
+  const S = { d, time: 0, seen: -1, hands: [], here: false, grow: 0, front: false, since: { open: 0, fist: 0, one: 0 }, fingers: new Map(),
     next: null, flame: [], owe: 0, owe2: 0, free: [0.4, 0.4], hang: 1, emberLive: false, burning: 0, head: 0.62, x: 0, plane: 0, away: 0,
     mask: null, met: false, clean: true, count: { appear: 0, go: 0, fire: 0, edge: 0, around: 0 } };
   const E = { p: new Float64Array(EMBERS * 3), v: new Float64Array(EMBERS * 3), age: new Float64Array(EMBERS).fill(1), life: new Float64Array(EMBERS).fill(1),
@@ -174,7 +174,7 @@ page.run(async pg => {
       else if (up[0] && down.slice(1).filter(Boolean).length >= 2 && !up.slice(1).some(Boolean)) sign = 'one';
       else if (down.every(Boolean) && thumb < 0.75) sign = 'fist';
       const real = (gap(0, 5) + gap(0, 9) + gap(0, 13) + gap(0, 17) + gap(5, 17)) / 5;                     // size of the palm in the picture, turned or not
-      return { sign, tip: [p[8][0], p[8][1]], size, at: [p[9][0], p[9][1]], deep: (LENS + p[8][2]) / Math.max(real, 1e-3), real };
+      return { id: q.id, sign, tip: [p[8][0], p[8][1]], size, at: [p[9][0], p[9][1]], deep: (LENS + p[8][2]) / Math.max(real, 1e-3), real };
     }));
   }
 
@@ -218,24 +218,26 @@ page.run(async pg => {
     for (const k in HOLD) S.since[k] = seen.has(k) ? Math.min(HOLD[k] + 0.2, S.since[k] + dt) : Math.max(0, S.since[k] - dt * 3);
     if (S.since.open > HOLD.open && !S.here && !seen.has('fist')) { S.since.fist = 0; appear(); }           // one sign at a time: an old fist does not send it away again at once
     if (S.since.fist > HOLD.fist && S.here && !seen.has('open') && !seen.has('one')) { S.since.open = 0; go(); }
-    const one = list.filter(q => q.sign === 'one'), last = S.trail[S.trail.length - 1];
-    if (!one.length) {
-      if (last && t - last.t > 0.30) { S.trail = []; S.still = 0; S.used = false; }                         // a short slip of the tracker does not break the circle
-      return;
+    // every pointing finger has a trail of its own, so two people do not mix up each other's circle
+    for (const h of list) {
+      if (h.sign !== 'one') continue;
+      let f = S.fingers.get(h.id);
+      if (!f) S.fingers.set(h.id, f = { trail: [], still: 0, used: false, t });
+      f.t = t;
+      const last = f.trail[f.trail.length - 1];
+      if (last && (!fresh || Math.hypot(h.tip[0] - last.tip[0], h.tip[1] - last.tip[1]) < 1e-7)) f.still += dt;
+      else {
+        f.trail = f.trail.filter(q => t - q.t < 2.8);
+        f.trail.push({ t, tip: h.tip, deep: h.deep, real: h.real });
+        const recent = f.trail.filter(q => t - q.t < 0.4);
+        const moved = Math.max(span(recent.map(q => q.tip[0])), span(recent.map(q => q.tip[1])));
+        f.still = moved < 0.12 * h.size + 0.006 ? f.still + dt : 0;
+      }
+      const round = circle(f.trail);
+      if (round) { f.trail = f.trail.slice(-1); f.still = 0; f.used = true; fly(...round); }
+      else if (f.still > HOLD.one && !f.used) { f.used = true; fire(h.tip[0] < 0.5 ? 1 : -1); }             // once for each time the finger goes up
     }
-    const gap = q => (last ? Math.hypot(q.tip[0] - last.tip[0], q.tip[1] - last.tip[1]) : 0);
-    const h = one.reduce((a, b) => (gap(b) < gap(a) ? b : a));
-    if (last && (!fresh || gap(h) < 1e-7)) S.still += dt;
-    else {
-      S.trail = S.trail.filter(q => t - q.t < 2.8);
-      S.trail.push({ t, tip: h.tip, deep: h.deep, real: h.real });
-      const recent = S.trail.filter(q => t - q.t < 0.4);
-      const moved = Math.max(span(recent.map(q => q.tip[0])), span(recent.map(q => q.tip[1])));
-      S.still = moved < 0.12 * h.size + 0.006 ? S.still + dt : 0;
-    }
-    const round = circle(S.trail);
-    if (round) { S.trail = S.trail.slice(-1); S.still = 0; S.used = true; fly(...round); }
-    else if (S.still > HOLD.one && !S.used) { S.used = true; fire(h.tip[0] < 0.5 ? 1 : -1); }               // once for each time the finger goes up
+    for (const [id, f] of S.fingers) if (t - f.t > 0.30) S.fingers.delete(id);                               // a short slip of the tracker does not break the circle
   }
 
   // ---------- what the dragon does ----------
@@ -391,7 +393,7 @@ page.run(async pg => {
   return (now, frameTime) => {
     const dt = clamp(frameTime, 1e-3, 0.05);
     S.time += dt;
-    if (tracker.frame !== S.seen) upload(tex.cam, tracker.mirror);
+    upload(tex.cam, tracker.mirror);
     findYou();
     signs(dt);
     S.away += dt;

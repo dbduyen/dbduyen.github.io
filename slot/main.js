@@ -61,18 +61,16 @@ page.run(async pg => {
   pg.sound.load('spins', 'spins.m4a');
   let voice = null;
 
-  const S = { time: 0, faceFrame: -1, face: null, base: 0.1, closed: false, last_blink: -9, blink_flash: 0, blinks: 0,
+  const S = { time: 0, faceFrame: -1, faces: [], eyes: new Map(), base: 0.1, blinks: 0,
     pos: [0, 0, 0], speed: [0, 0, 0], spin: null, ready_at: 0, vibe: randInt(2), flash: 0, jackpot: 0, result_t: -99,
     stickers: [], frame: [], next_sticker: 0.5, data: new Float32Array(8 * 32 * 4) };
   S.mix = S.vibe;
   S.result = [0, 1, 2].map(r => STRIPS[r][0]);
 
-  const readFace = () => {
-    if (pg.tracker.frame === S.faceFrame) return S.face;
+  const readFaces = () => {
+    if (pg.tracker.frame === S.faceFrame) return S.faces;
     S.faceFrame = pg.tracker.frame;
-    const info = pg.tracker.faceInfo;
-    let face = null;
-    if (info && info.landmarks.length >= 468) {
+    S.faces = pg.tracker.faces.slice(0, 3).map(info => {
       const L = info.landmarks;
       const p = i => [L[i].x, L[i].y];
       const eyes = [[33, 133, 159, 145, 468], [362, 263, 386, 374, 473]].map(([ca, cb, top, bottom, iris]) => {
@@ -90,27 +88,30 @@ page.run(async pg => {
       for (let i = 0; i < 468; i++) {
         x0 = Math.min(x0, L[i].x); y0 = Math.min(y0, L[i].y); x1 = Math.max(x1, L[i].x); y1 = Math.max(y1, L[i].y);
       }
-      face = { eyes, score, box: [x0, y0, x1, y1] };
-    }
-    S.face = face;
-    return face;
+      return { id: info.id, eyes, score, box: [x0, y0, x1, y1] };
+    });
+    return S.faces;
   };
 
   const blink = (dt, face) => {
-    if (!face) { S.closed = false; return false; }
+    // everybody has open eyes of their own, so everybody's blink is measured against their own
+    let e = S.eyes.get(face.id);
+    if (!e) S.eyes.set(face.id, e = { base: S.base, closed: false, last: -9, flash: 0 });
+    if (S.time - e.seen > 0.1) e.closed = false;
+    e.seen = S.time;
     const s = face.score;
-    if (!S.closed) S.base += (s - S.base) * Math.min(1, dt * 0.8);   // your usual open-eye score
-    const enter = Math.max(BLINK[0], S.base + BLINK_RISE);
-    const leave = Math.max(BLINK[1], S.base + BLINK_RISE * 0.4);
-    if (!S.closed && s > enter) {
-      S.closed = true;
-      if (S.time - S.last_blink > BLINK_GAP) {
-        S.last_blink = S.time;
+    if (!e.closed) S.base = e.base += (s - e.base) * Math.min(1, dt * 0.8);   // the usual open-eye score
+    const enter = Math.max(BLINK[0], e.base + BLINK_RISE);
+    const leave = Math.max(BLINK[1], e.base + BLINK_RISE * 0.4);
+    if (!e.closed && s > enter) {
+      e.closed = true;
+      if (S.time - e.last > BLINK_GAP) {
+        e.last = S.time;
         S.blinks += 1;
-        S.blink_flash = 1;
+        e.flash = 1;
         return true;
       }
-    } else if (S.closed && s < leave) S.closed = false;
+    } else if (e.closed && s < leave) e.closed = false;
     return false;
   };
 
@@ -163,8 +164,8 @@ page.run(async pg => {
       S.flash = 1;
       S.result_t = S.time;
       S.ready_at = S.time + SHOW;
-      for (let i = 0; i < (S.jackpot ? 10 : 5); i++) addSticker(null, true);
-      placeFrame(S.face);
+      for (let i = 0; i < (S.jackpot ? 10 : 5); i++) addSticker(true);
+      placeFrame(S.faces);
     }
     if (sp.done && S.time > S.ready_at + 2) {
       S.spin = null;
@@ -172,7 +173,7 @@ page.run(async pg => {
     }
   };
 
-  const freeSpot = (face, size) => {
+  const freeSpot = (faces, size) => {
     for (let n = 0; n < 30; n++) {
       const z = Math.random();
       let x, y;
@@ -180,29 +181,28 @@ page.run(async pg => {
       else if (z < 0.84) { x = rand(CAM[0] + CAM[2] + 10, W - 20); y = rand(30, H - 30); }
       else {
         x = rand(CAM[0] + 40, CAM[0] + CAM[2] - 40); y = rand(CAM[1] + 40, CAM[1] + CAM[3] - 40);
-        if (face) {                                                  // never over your face
-          const [x0, y0, x1, y1] = face.box;
+        if (faces.some(({ box: [x0, y0, x1, y1] }) => {              // never over a face
           const cx0 = CAM[0] + x0 * CAM[2], cx1 = CAM[0] + x1 * CAM[2];
           const cy0 = CAM[1] + y0 * CAM[3], cy1 = CAM[1] + y1 * CAM[3];
           const mx = (cx1 - cx0) * 0.35 + size * 0.5, my = (cy1 - cy0) * 0.35 + size * 0.5;
-          if (cx0 - mx < x && x < cx1 + mx && cy0 - my < y && y < cy1 + my) continue;
-        }
+          return cx0 - mx < x && x < cx1 + mx && cy0 - my < y && y < cy1 + my;
+        })) continue;
       }
       if (S.stickers.every(s => Math.hypot(x - s.x, y - s.y) > (size + s.size) * 0.55)) return [x, y];
     }
     return null;
   };
-  const addSticker = (face, burst = false) => {
+  const addSticker = (burst = false) => {
     if (S.stickers.length >= STICKERS + (burst ? 6 : 0)) return;
     const size = rand(...STICKER_SIZE) * (burst ? 1.1 : 1);
-    const spot = freeSpot(face || S.face, size);
+    const spot = freeSpot(S.faces, size);
     if (!spot) return;
     const [tile, kind] = choice(STICKER_TILES[S.vibe]);
     S.stickers.push({ x: spot[0], y: spot[1], size, tile, kind, age: 0, life: rand(...STICKER_LIFE), rot: rand(-0.35, 0.35),
       seed: Math.random(), vibe: S.vibe });
   };
-  const placeFrame = face => {
-    // the old pieces shrink away, new ones grow at random places on the camera window border (never over your face)
+  const placeFrame = faces => {
+    // the old pieces shrink away, new ones grow at random places on the camera window border (never over a face)
     for (const f of S.frame) f.dying = true;
     const [x0, y0, w, h] = CAM;
     const per = 2 * (w + h);
@@ -216,12 +216,11 @@ page.run(async pg => {
       else { x = x0; y = y0 + h - (s - 2 * w - h); ang = -1.5708; }
       if (y > y0 + h - 40 && x0 + 150 < x && x < x0 + w - 150) continue;   // keep the middle above the reels free
       const size = rand(...FRAME_SIZE);
-      if (face) {
-        const [fx0, fy0, fx1, fy1] = face.box;
+      if (faces.some(({ box: [fx0, fy0, fx1, fy1] }) => {
         const ax0 = x0 + fx0 * w, ax1 = x0 + fx1 * w, ay0 = y0 + fy0 * h, ay1 = y0 + fy1 * h;
         const r = size * 0.42;
-        if (ax0 - r < x && x < ax1 + r && ay0 - r < y && y < ay1 + r) continue;
-      }
+        return ax0 - r < x && x < ax1 + r && ay0 - r < y && y < ay1 + r;
+      })) continue;
       if (fresh.some(q => Math.hypot(x - q.x, y - q.y) < (size + q.size) * 0.45)) continue;
       const tile = choice(FRAME_TILES[S.vibe]);
       const rot = (UPRIGHT.includes(tile) ? 0 : ang) + rand(-0.3, 0.3);
@@ -236,10 +235,10 @@ page.run(async pg => {
       return true;
     });
   };
-  const stickers = (dt, face) => {
+  const stickers = dt => {
     if (S.time > S.next_sticker) {
       S.next_sticker = S.time + rand(...STICKER_EVERY);
-      if (S.stickers.length < STICKERS) addSticker(face);
+      if (S.stickers.length < STICKERS) addSticker();
     }
     S.stickers = S.stickers.filter(s => {
       s.age += dt;
@@ -248,7 +247,7 @@ page.run(async pg => {
     });
   };
 
-  const write = face => {
+  const write = faces => {
     const d = S.data;
     d.fill(0);
     const put = (row, col, a, b, c, e) => { const i = (row * 32 + col) * 4; d[i] = a; d[i + 1] = b; d[i + 2] = c; d[i + 3] = e; };
@@ -256,17 +255,17 @@ page.run(async pg => {
       put(0, r, mod(S.pos[r], SYMBOLS), S.speed[r], 0, 0);
       for (let i = 0; i < SYMBOLS; i++) d[(1 * 32 + r * SYMBOLS + i) * 4] = STRIPS[r][i];
     }
-    if (face) {
+    faces.forEach((face, k) => {
       face.eyes.forEach((eye, e) => {
-        put(2, e, eye.c[0], eye.c[1], eye.w, eye.ear);
-        put(2, 2 + e, eye.iris[0], eye.iris[1], 0, 0);
+        put(2, k * 6 + e, eye.c[0], eye.c[1], eye.w, eye.ear);
+        put(2, k * 6 + 2 + e, eye.iris[0], eye.iris[1], 0, 0);
       });
-      put(2, 4, ...face.box);
-    }
+      put(2, k * 6 + 4, S.eyes.get(face.id).flash, 0, 0, 0);
+    });
     const sp = S.spin;
     const spinning = sp && !sp.done ? 1 : 0;
     put(3, 0, S.mix, S.flash, S.jackpot, spinning);
-    put(3, 1, S.blink_flash, face ? 1 : 0, S.time - S.result_t, S.time);
+    put(3, 1, 0, faces.length, S.time - S.result_t, S.time);
     put(3, 2, S.result[0], S.result[1], S.result[2], !sp || sp.done ? 1 : 0);
     S.stickers.slice(0, 20).forEach((s, i) => {
       put(4, i, s.x, s.y, s.size, s.tile);
@@ -282,20 +281,20 @@ page.run(async pg => {
     put(3, 3, Math.min(S.stickers.length, 20), Math.min(S.frame.length, 16), 0, 0);
   };
 
-  placeFrame(null);
+  placeFrame([]);
 
   return (now, dt) => {
     dt = Math.min(1 / 20, Math.max(1 / 240, dt));
     S.time += dt;
-    const face = readFace();
-    if (blink(dt, face) && S.time >= S.ready_at && (!S.spin || S.spin.done)) spin();
+    const faces = readFaces();
+    if (faces.filter(f => blink(dt, f)).length && S.time >= S.ready_at && (!S.spin || S.spin.done)) spin();
     reels(dt);
     S.mix += (S.vibe - S.mix) * Math.min(1, dt / VIBE_FADE * 3);
     S.flash = Math.max(0, S.flash - dt * 0.6);
-    S.blink_flash = Math.max(0, S.blink_flash - dt * 3);
-    stickers(dt, face);
+    for (const [id, e] of S.eyes) { e.flash = Math.max(0, e.flash - dt * 3); if (S.time - e.seen > 1) S.eyes.delete(id); }
+    stickers(dt);
     frameStep(dt);
-    write(face);
+    write(faces);
     upload(tex.data, S.data);
     if (pg.tracker.ready) upload(tex.cam, pg.tracker.mirror);
     pass(sh.machine, rtMachine, [tex.cam, tex.atlas, tex.data],

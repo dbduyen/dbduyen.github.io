@@ -67,28 +67,34 @@ page.run(async pg => {
 
   const z = () => new Float64Array(MAX);
   const S = {
-    time: 0, face: null, face_t: -10, faceFrame: -1, handFrame: -1, blowing: false, emit: 0, blow_t: -10, active: false,
-    ring: null, rings: [], tips: [],
+    time: 0, people: new Map(), faceFrame: -1, handFrame: -1, rings: [], tips: [],
     x: z(), y: z(), vx: z(), vy: z(), r: z(), rt: z(), age: z(), life: z().fill(1), kind: z(), tile: z(), seed: z(),
     pop: z(), angle: z(), popping: new Array(MAX).fill(false), on: new Array(MAX).fill(false),
     data: new Float32Array(24 * 32 * 4), dialogs: [], popup_at: 3.0,
   };
 
   // ---------- reading MediaPipe (positions in pixels, y up) ----------
-  const readFace = () => {
+  const readFaces = () => {
+    // everybody with a face: { face, seen, and how the blowing goes }. A hand often hides the face, so the last one is kept a moment
     if (pg.tracker.frame !== S.faceFrame) {
       S.faceFrame = pg.tracker.frame;
-      const f = pg.tracker.faceInfo;
-      S.face = null;
-      if (f && f.landmarks.length >= 468) {
+      for (const q of S.people.values()) q.here = false;
+      for (const f of pg.tracker.faces) {
         const p = i => [f.landmarks[i].x * W, H - f.landmarks[i].y * H];
         const score = Math.max(f.shapes.mouthPucker || 0, f.shapes.mouthFunnel || 0);
         const a = p(13), b = p(14);
-        S.face = { mouth: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], height: dist(p(10), p(152)), pucker: score };
+        let q = S.people.get(f.id);
+        if (!q) S.people.set(f.id, q = { blowing: false, emit: 0, blow_t: -10, active: false, ring: null });
+        q.here = true;
+        q.face = { mouth: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], height: dist(p(10), p(152)), pucker: score };
       }
     }
-    if (S.face) S.face_t = S.time;
-    return S.time - S.face_t < FACE_KEEP ? S.face : null;
+    for (const [id, q] of S.people) {
+      if (q.here) q.seen = S.time;
+      else if (S.time - q.seen >= FACE_KEEP) q.face = null;
+      if (S.time - q.seen > 1) S.people.delete(id);
+    }
+    return [...S.people.values()].sort((a, b) => (a.last || 0) - (b.last || 0));   // whose last bubble is oldest blows first, so nobody is left without
   };
   const readRings = () => {
     if (pg.tracker.frame === S.handFrame) return S.rings;
@@ -113,8 +119,7 @@ page.run(async pg => {
   };
 
   // ---------- the bubbles ----------
-  const newBubble = k => {
-    const [c, rad, mouth, fh] = S.ring;
+  const newBubble = (k, [c, rad, mouth, fh]) => {
     const away = [c[0] - mouth[0], c[1] - mouth[1]];
     const n = Math.hypot(...away);
     const d = n > 0.05 * fh ? [away[0] / n, away[1] / n] : [0, 1];
@@ -135,27 +140,30 @@ page.run(async pg => {
     S.on[k] = true;
     heard.play('blow', S.rt[k], S.x[k] / W * 2 - 1);
   };
-  const blow = (dt, face, rings) => {
+  const blow = (dt, q, rings, people) => {
+    const { face } = q;
     if (face) {
-      S.blowing = face.pucker > (S.blowing ? BLOW[1] : BLOW[0]);
-      const near = rings.filter(rg => dist(rg[0], face.mouth) < NEAR * face.height);
+      q.blowing = face.pucker > (q.blowing ? BLOW[1] : BLOW[0]);
+      const far = (rg, f) => dist(rg[0], f.mouth) / f.height;         // a ring belongs to the nearest mouth
+      const near = rings.filter(rg => far(rg, face) < NEAR && !people.some(o => o !== q && o.face && far(rg, o.face) < far(rg, face)));
       if (near.length) {
         near.sort((a, b) => dist(a[0], face.mouth) - dist(b[0], face.mouth));
-        S.ring = [near[0][0], near[0][1], face.mouth, face.height];
+        q.ring = [near[0][0], near[0][1], face.mouth, face.height];
       }
-      if (S.blowing && near.length) S.blow_t = S.time;
+      if (q.blowing && near.length) q.blow_t = S.time;
     }
-    const active = S.time - S.blow_t < GRACE && S.ring !== null;
-    if (active && !S.active) S.emit += randint(...BURST);
-    if (active) S.emit += dt * RATE; else S.emit = Math.min(S.emit, 1);
-    S.active = active;
+    const active = S.time - q.blow_t < GRACE && q.ring !== null;
+    if (active && !q.active) q.emit += randint(...BURST);
+    if (active) q.emit += dt * RATE; else q.emit = Math.min(q.emit, 1);
+    q.active = active;
     let budget = Math.max(1, Math.floor(dt * 40));                  // a bunch comes out over a fraction of a second
-    while (S.emit >= 1 && budget > 0) {
+    while (q.emit >= 1 && budget > 0) {
       const free = S.on.indexOf(false);
-      if (free < 0) { S.emit = 0; break; }
-      S.emit -= 1;
+      if (free < 0) { q.emit = 0; break; }
+      q.emit -= 1;
       budget -= 1;
-      newBubble(free);
+      q.last = S.time;
+      newBubble(free, q.ring);
     }
   };
   const move = dt => {
@@ -273,8 +281,8 @@ page.run(async pg => {
     }
   };
 
-  const popups = face => {
-    // now and then old Windows dialogs pop up, never over your face, each gone after a few seconds
+  const popups = faces => {
+    // now and then old Windows dialogs pop up, never over a face, each gone after a few seconds
     S.dialogs = S.dialogs.filter(g => g.until > S.time);
     if (S.time < S.popup_at || S.dialogs.length) return;
     S.popup_at = S.time + rand(...POPUP[0]);
@@ -285,11 +293,14 @@ page.run(async pg => {
     for (let i = 0; i < 20; i++) {
       x = rand(20, W - 20 - w - 16 * (n - 1));
       top = rand(100 + h, H - 70);
-      if (!face) { ok = true; break; }
-      const fx = face.mouth[0], fy = face.mouth[1] + 0.25 * face.height, r = 0.75 * face.height;
-      if (x + w + 16 * n < fx - r || x > fx + r || top < fy - r - 20 || top - h - 16 * n > fy + r) { ok = true; break; }
+      ok = faces.every(face => {
+        const fx = face.mouth[0], fy = face.mouth[1] + 0.25 * face.height, r = 0.75 * face.height;
+        return x + w + 16 * n < fx - r || x > fx + r || top < fy - r - 20 || top - h - 16 * n > fy + r;
+      });
+      if (ok) break;
     }
-    if (!ok) x = face.mouth[0] > W / 2 ? 20 : W - 20 - w - 16 * (n - 1);   // your face fills the picture: the other side
+    if (!ok && faces.length > 1) return;                             // no room between several faces: next time
+    if (!ok) x = faces[0].mouth[0] > W / 2 ? 20 : W - 20 - w - 16 * (n - 1);   // your face fills the picture: the other side
     for (let k = 0; k < n; k++) {
       S.dialogs.push({ kind, x: x + 16 * k, top: top - 16 * k, start: S.time + 0.3 * k, until: S.time + 0.3 * k + rand(...POPUP[1]) });
     }
@@ -317,12 +328,12 @@ page.run(async pg => {
   return (now, dt) => {
     dt = Math.min(1 / 20, Math.max(1 / 240, dt));
     S.time += dt;
-    const face = readFace();
+    const people = readFaces();
     const rings = readRings();
-    blow(dt, face, rings);
+    for (const q of people) blow(dt, q, rings, people);
     move(dt);
     brick(dt);
-    popups(face);
+    popups(people.map(q => q.face).filter(Boolean));
     write();
     upload(tex.data, S.data);
     if (pg.tracker.ready) upload(tex.cam, pg.tracker.mirror);

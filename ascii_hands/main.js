@@ -5,6 +5,7 @@
 // Moving a fingertip through the letters rustles softly, like a hand on sand: the faster it moves, the louder.
 // Key 1 sends every character straight back home.
 import { Page } from '../lib/page.js';
+import { Places } from '../lib/track.js';
 import { topShader, matShader, pass, draw, mesh, texture, upload, imageTexture, target, begin, end, camera, makeBlur } from '../lib/gl.js';
 import * as SH from './shaders.js';
 
@@ -15,6 +16,7 @@ const LETTER_ROWS = 30;
 const LETTER_COLS = Math.floor(COLS / ROWS * LETTER_ROWS / 0.45);
 const TALL = Math.round(Math.min(1440, Math.max(720, Math.min(screen.height, screen.width / ASP) * devicePixelRatio)) / 9) * 9;
 const WIDE = TALL * ASP;               // the picture is as large as the screen can show, up to 2560 x 1440
+const HANDS = 6;                       // three people
 const MAX_JUMP = 0.2;                  // a fingertip jumping further than this starts a new stroke
 const RUSTLE = { from: 0.15, full: 1.6, loud: 0.7 };   // finger speed (picture heights per second) where the sound starts and is full
 
@@ -65,21 +67,21 @@ page.run(async pg => {
   const blurA = makeBlur(gl, 1280, 720, { preshrink: 1 }), blurB = makeBlur(gl, 1280, 720, { preshrink: 2 });
   const view = camera({ t: [0, 0, 5], ortho: 1, aspect: ASP, near: 0.1, far: 1000 });
   const card = mesh(gl, { P: new Float32Array([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0]), index: new Uint32Array([0, 1, 2, 0, 2, 3]) });
-  const S = { frame: -1, tips: [], prev: [null, null], cur: 0, key: false, fresh: true };
+  const S = { frame: -1, tips: [], places: new Places(HANDS), prev: new Array(HANDS).fill(null), cur: 0, key: false, fresh: true };
 
-  // index fingertips of up to two hands as stroke segments: where the tip was last frame and where it is now (0..1,
+  // the index fingertip of every hand as a stroke segment: where the tip was last frame and where it is now (0..1,
   // y up); big jumps (tracking glitches, a hand coming in) start a new stroke instead of smearing across the picture
   const strokes = () => {
     const tr = pg.tracker;
     if (tr.frame !== S.frame) {
       S.frame = tr.frame;
-      S.tips = ((tr.gestureResults || {}).landmarks || []).filter(lm => lm.length > 8).map(lm => [lm[8].x, 1 - lm[8].y]).slice(0, 2);
+      S.tips = new Array(HANDS).fill(null);
+      S.places.give(tr.hands.map(h => h.id)).forEach((k, i) => { if (k >= 0) { const q = tr.hands[i].landmarks[8]; S.tips[k] = [q.x, 1 - q.y]; } });
     }
-    const tips = S.tips.slice().sort((a, b) => a[0] - b[0]);
     const out = [];
-    for (let k = 0; k < 2; k++) {
-      if (k < tips.length) {
-        const b = tips[k];
+    for (let k = 0; k < HANDS; k++) {
+      if (S.tips[k]) {
+        const b = S.tips[k];
         let a = S.prev[k];
         if (!a || Math.hypot(b[0] - a[0], b[1] - a[1]) > MAX_JUMP) a = b;
         out.push([a[0], a[1], b[0], b[1], 1]);
@@ -93,7 +95,7 @@ page.run(async pg => {
   };
 
   // the rustle: one loop of the recording for each hand; its volume follows the speed of the fingertip
-  const heard = [0, 1].map(() => ({ at: null, time: 0, speed: 0, loop: null }));
+  const heard = Array.from({ length: HANDS }, () => ({ at: null, time: 0, speed: 0, loop: null }));
   const rustle = (time, tips) => {
     if (pg.sound.ctx.state !== 'running') return;
     heard.forEach((h, k) => {
@@ -121,14 +123,14 @@ page.run(async pg => {
       S.fresh = false;
     }
     S.key = down;
-    const [h1, h2] = strokes();
-    rustle(time, [h1, h2]);
+    const tips = strokes(), on = tips.map(q => q[4]);
+    rustle(time, tips);
     if (pg.tracker.ready) upload(tex.cam, pg.tracker.mirror);
 
     pass(sh.cells, rt.cells, [tex.cam], { uCells: [0.6, 1.2, 4, 0.35] });
     const prev = rt.sim[S.cur];
     S.cur = 1 - S.cur;
-    pass(sh.sim, rt.sim[S.cur], [prev], { uA1: h1.slice(0, 4), uA2: h2.slice(0, 4), uOn: [h1[4], h2[4], 0.07, 0.0025],
+    pass(sh.sim, rt.sim[S.cur], [prev], { uTip: tips.flatMap(q => q.slice(0, 4)), uSeen: [...on, 0, 0], uOn: [0, 0, 0.07, 0.0025],
       uSim: [0.0012, 0.9, time, 2] });
 
     begin(gl, rt.cloud, [0, 0, 0, 0]);

@@ -86,12 +86,11 @@ page.run(async pg => {
   function read() {
     if (tracker.frame === S.seen) return null;
     S.seen = tracker.frame;
-    upload(tex.cam, tracker.mirror);
     return tracker.hands.filter(q => q.landmarks.length >= 21).map(q => {
       const p = q.landmarks.map(a => [a.x, a.y * ASPECT]);
       const palm = (dist(p[0], p[5]) + dist(p[0], p[9]) + dist(p[0], p[13]) + dist(p[0], p[17]) + dist(p[5], p[17])) / 5;
       const up = [5, 9, 13, 17].map(a => dist(p[a + 3], p[0]) > 1.15 * dist(p[a + 1], p[0]));
-      return { tips: [p[8], p[4], p[12], p[16], p[20]], up: [up[0], up.filter(Boolean).length >= 3, up[1], up[2], up[3]], palm: Math.max(palm, 1e-3), at: p[9] };
+      return { id: q.id, tips: [p[8], p[4], p[12], p[16], p[20]], up: [up[0], up.filter(Boolean).length >= 3, up[1], up[2], up[3]], palm: Math.max(palm, 1e-3), at: p[9] };
     });
   }
 
@@ -101,14 +100,13 @@ page.run(async pg => {
     if (found) {
       const left = [...S.hands];
       for (const n of found) {
-        let near = null;
-        for (const h of left) if (!near || dist(h.at, n.at) < dist(near.at, n.at)) near = h;
-        if (near && dist(near.at, n.at) < 0.22) {
+        const near = left.find(h => h.id === n.id);
+        if (near) {
           left.splice(left.indexOf(near), 1);
           Object.assign(near, { goal: n.tips, up: n.up, at: n.at, gone: 0 });
           near.palms = [...near.palms.filter(q => S.time - q[0] < 0.22), [S.time, n.palm]];
         } else {
-          S.hands.push({ goal: n.tips, tips: n.tips.map(q => [...q]), speed: n.tips.map(() => [0, 0]), up: n.up, at: n.at, gone: 0, palms: [[S.time, n.palm]],
+          S.hands.push({ id: n.id, goal: n.tips, tips: n.tips.map(q => [...q]), speed: n.tips.map(() => [0, 0]), up: n.up, at: n.at, gone: 0, palms: [[S.time, n.palm]],
             still: 0, last: null, rest: 0, age: 0, home: [...n.tips[0]] });
         }
       }
@@ -342,6 +340,7 @@ page.run(async pg => {
   return (now, frameTime) => {
     const dt = clamp(frameTime, 0, 0.05);
     S.time += dt;
+    upload(tex.cam, tracker.mirror);
     follow(dt);
     touches(dt);
     water(dt);
