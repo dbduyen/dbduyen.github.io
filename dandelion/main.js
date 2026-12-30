@@ -36,8 +36,10 @@ const SHAKE_RATE = 160;         // seeds per second at the hardest shake
 const STRIP = 0.7;              // share of a garden head's seeds blown off per second at a full blow (all gone in about 2 s)
 const GARDEN_SEEDS = 20;        // seeds that fly from one garden head
 const REFILL = [4.0, 5.0];      // a bare garden head starts to fill again after this many seconds, and is full after that many more
-const GUST = 0.07;              // how far the passing gusts bend the flowers
-const RUSTLE = { still: 0.015, most: 0.20, soft: 0.065, loud: 0.50, dull: 2600, bright: 6000, from: 0.25, long: 10 };   // sway of the flowers (radians per second) from
+const GUST = 0.05;              // how far the passing gusts bend the flowers
+const TREMBLE = 0.015;          // how far each flower sways by itself
+const BLOWN = 0.09;             // how far a full blow shakes the garden
+const RUSTLE = { still: 0.015, most: 0.24, soft: 0.03, loud: 0.20, dull: 2200, bright: 4000, from: 0.25, long: 10 };   // sway of the flowers (radians per second) from
                                 // almost still to blown at, how loud and how bright (Hz) the wind in them is then; the recordings loop from, for how long (seconds)
 const RUN = 9.0;                // longest the horse gallops before it is gone
 const HORSE_H = 0.62;           // height of the horse frame (picture heights)
@@ -350,7 +352,7 @@ page.run(async pg => {
 
   const lean = (f, t, wind) => {                       // how far a garden flower leans now, radians
     const gust = 0.6 * Math.sin(f.x * 1.4 - t * 0.9) + 0.4 * Math.sin(f.x * 3.3 - t * 1.7 + 1.0);   // waves of wind crossing the garden
-    return [f.lean + GUST * gust + 0.02 * Math.sin(t * 1.3 + f.ph) + wind * 0.14 * Math.sin(t * 2.7 + f.ph * 1.3), gust];
+    return [f.lean + GUST * gust + TREMBLE * Math.sin(t * 1.3 + f.ph) + wind * BLOWN * Math.sin(t * 2.7 + f.ph * 1.3), gust];
   };
 
   const flower = (f, t, wind) => {

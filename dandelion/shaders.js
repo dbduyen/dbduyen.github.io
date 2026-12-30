@@ -16,7 +16,7 @@ void main() {
 	float sc = mix(0.35, 1.0, depth);
 	float h = sc * mix(0.05, 0.14, hash(fi * 5.1));
 	float gust = 0.6 * sin(x * 1.4 - uGrass.y * 0.9) + 0.4 * sin(x * 3.3 - uGrass.y * 1.7 + 1.0);   // the same waves as the flowers
-	float lean = (hash(fi * 7.7) - 0.5) * 0.9 + 0.12 * gust + 0.04 * sin(uGrass.y * 1.3 + fi) + uGrass.w * 0.15 * sin(uGrass.y * 2.6 + fi * 0.7);
+	float lean = (hash(fi * 7.7) - 0.5) * 0.9 + 0.085 * gust + 0.03 * sin(uGrass.y * 1.3 + fi) + uGrass.w * 0.10 * sin(uGrass.y * 2.6 + fi * 0.7);
 	vec3 P = TDPos();
 	float t = clamp(P.y + 0.5, 0.0, 1.0);
 	float side = P.x * 2.0;
