@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>future in the past</title>
-<link rel="stylesheet" href="gallery.css?v=cb69ac4d">
+<link rel="stylesheet" href="gallery.css?v=47719e71">
 </head>
 <body>
 <div id="site">
@@ -12,6 +12,7 @@
   <div id="head">
     <div class="logo">future in the past</div>
     <div class="tag">little interactive toys i made in touchdesigner, mostly about the 2000s and the things i grew up with. now you can play them right in your browser.</div>
+    <div class="ears">for the best experience, please turn your sound <span class="keep">on <span id="lotus" role="img" aria-label="lotus">&#x1FAB7;</span></span></div>
   </div>
 
   <div id="body">
@@ -21,6 +22,7 @@
         <a class="btn" href="#pieces">toys</a>
         <a class="btn" href="#how">how to play</a>
         <a class="btn" href="#about">about</a>
+        <a class="btn" href="#map">star map</a>
         <a class="btn" href="#contact">contact</a>
         <a class="btn" href="#credits">credits</a>
       </div>
@@ -43,6 +45,7 @@
           <p><b>tracking</b> MediaPipe by Google (Apache 2.0), from the TouchDesigner plugin by Torin Blankensmith (MIT).</p>
           <p><b>petals</b> from a photo by kazuend (CC0).</p>
           <p><b>curtain sound</b> from a recording by ninebilly (CC0).</p>
+          <p><b>star map</b> drawn by Frederik de Wit in 1660 (public domain).</p>
           <p><b>toys</b> each toy has its own credits on its start screen.</p>
         </div>
       </div>
@@ -84,6 +87,26 @@
         </div>
       </div>
 
+      <div class="panel" id="map">
+        <div class="panel-t">:: star map ::</div>
+        <div class="panel-b">
+          <p>this is how the world was drawn in 1660. every gold star is the city of someone who came by and wanted to leave one. the first one is mine.</p>
+          <div id="sky">
+            <img src="img/map/map.webp?v=6faf1a45" alt="a map of the world from 1660: two round halves of the earth, with star charts, gods and planets around them" width="1420" height="1104" loading="lazy" draggable="false">
+            <div class="stars"></div>
+            <div class="glass"><div class="inner"></div></div>
+          </div>
+          <form id="star">
+            <label for="star-city">where are you?</label>
+            <input id="star-city" type="text" list="star-places" autocomplete="off" maxlength="60" placeholder="your city">
+            <datalist id="star-places"></datalist>
+            <button type="submit">put my star</button>
+          </form>
+          <p id="star-said" aria-live="polite">this page doesn't look up where you are and doesn't save anything. you only get a star if you type your city yourself.</p>
+          <p class="small">stars so far: <span id="star-list"></span></p>
+        </div>
+      </div>
+
       <div class="panel" id="contact">
         <div class="panel-t">:: contact ::</div>
         <div class="panel-b">
@@ -111,13 +134,15 @@
       <span class="b88 b-d">no cookies<b>no tracking</b></span>
       <span class="b88 b-e">webcam<b>required</b></span>
     </div>
-    <div class="small">last updated <span id="updated">Dec 29, 2026</span>. best viewed on a laptop or a bigger screen. it is not optimised for phones.</div>
+    <div class="small">last updated <span id="updated">Dec 30, 2026</span>. best viewed on a laptop or a bigger screen. it is not optimised for phones.</div>
   </div>
 
 </div>
-<script src="gallery.js?v=d80cd698"></script>
+<script src="gallery.js?v=e64814ee"></script>
 <script src="pixel.js?v=51e9c23c"></script>
-<script src="curtain.js?v=1ef7bc32"></script>
+<script src="curtain.js?v=7a582863"></script>
+<script src="cities.js?v=2f370665"></script>
+<script src="map.js?v=2a3b08a2"></script>
 <script src="petal_shapes.js?v=3ef3f12f"></script>
 <script src="petals.js?v=7aae8dc8"></script>
 </body>

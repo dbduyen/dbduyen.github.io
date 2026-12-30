@@ -186,7 +186,7 @@
       const reach = Math.hypot(at[0] - x, at[1]), tight = reach * (1 + SLACK * ((at[0] - x) / reach) ** 2), hold = Math.max(3, Math.round(tight / NODE)), unit = tight / hold;
       const count = Math.ceil((hold * NODE + (H * 0.95 - at[1]) * (0.62 + 0.34 * smooth(u * 1.2))) / NODE) + 1;
       const s = {
-        x, u, at, hold, unit, count, half: h, top: hold * unit, long: (count - 1) * unit, p: new Float64Array(count * 2), turn: shake(i) * TURNS, spin: 0,
+        x, u, at, hold, unit, count, half: h, top: hold * unit, long: (count - 1) * unit, p: new Float64Array(count * 2), turn: shake(i) * TURNS, spin: 0, fast: 0,
         h: at.slice(), v: [0, 0], from: at.slice(),                      // where it is held, the speed of that point, and where it was when it was tied or let go
         flare: 0, tail: 0, tailSpeed: 0,                                           // how the part below leans
         off: 0, offSpeed: 0, spot: hold * unit * 0.5,                    // how far it is pushed aside, and at which place along the wire

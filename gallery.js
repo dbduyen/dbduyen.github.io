@@ -54,3 +54,9 @@ document.getElementById('mail').addEventListener('submit', (e) => {
   location.href = 'mailto:dbaoduyen@gmail.com?subject=' + encodeURIComponent(subject) +
     '&body=' + encodeURIComponent(body.replace(/\r?\n/g, '\r\n'));
 });
+
+// The lotus in the banner is an emoji from 2021. A device without it would show an empty box: a lotus face made of letters instead.
+(() => {
+  const draw = (t) => { const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = 24; g.textBaseline = 'top'; g.font = '18px sans-serif'; g.fillText(t, 0, 2); return g.getImageData(0, 0, 24, 24).data.join(); };
+  if (draw('\u{1FAB7}') === draw('\u{1FAFF}')) document.getElementById('lotus').textContent = '(\u25E1\u203F\u25E1\u273F)';   // 1FAFF: a place in the table with no picture
+})();
