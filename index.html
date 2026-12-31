@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>future in the past</title>
-<link rel="stylesheet" href="gallery.css?v=47719e71">
+<link rel="stylesheet" href="gallery.css?v=33ec1dd7">
 </head>
 <body>
 <div id="site">
@@ -45,7 +45,7 @@
           <p><b>tracking</b> MediaPipe by Google (Apache 2.0), from the TouchDesigner plugin by Torin Blankensmith (MIT).</p>
           <p><b>petals</b> from a photo by kazuend (CC0).</p>
           <p><b>curtain sound</b> from a recording by ninebilly (CC0).</p>
-          <p><b>star map</b> drawn by Frederik de Wit in 1660 (public domain).</p>
+          <p><b>star maps</b> drawn by John Speed in 1626 and Frederik de Wit in 1660 (public domain).</p>
           <p><b>toys</b> each toy has its own credits on its start screen.</p>
         </div>
       </div>
@@ -90,8 +90,14 @@
       <div class="panel" id="map">
         <div class="panel-t">:: star map ::</div>
         <div class="panel-b">
-          <p>this is how the world was drawn in 1660. every gold star is the city of someone who came by and wanted to leave one. the first one is mine.</p>
-          <div id="sky">
+          <p><span id="map-says">this is how asia was drawn in 1626.</span> every gold star is the city of someone who came by and wanted to leave one. the first one is mine.</p>
+          <p class="other"><button type="button" id="map-other">in case you're not in asia: the celestial map &gt;&gt;</button></p>
+          <div class="sky" id="sky-asia">
+            <img src="img/asia/map.webp?v=4804329f" alt="a map of asia from 1626, with pictures of eight cities along the top and people in the clothes of their countries on both sides" width="1420" height="1099" loading="lazy" draggable="false">
+            <div class="stars"></div>
+            <div class="glass"><div class="inner"></div></div>
+          </div>
+          <div class="sky" id="sky-world" hidden>
             <img src="img/map/map.webp?v=6faf1a45" alt="a map of the world from 1660: two round halves of the earth, with star charts, gods and planets around them" width="1420" height="1104" loading="lazy" draggable="false">
             <div class="stars"></div>
             <div class="glass"><div class="inner"></div></div>
@@ -141,8 +147,8 @@
 <script src="gallery.js?v=e64814ee"></script>
 <script src="pixel.js?v=51e9c23c"></script>
 <script src="curtain.js?v=7a582863"></script>
-<script src="cities.js?v=2f370665"></script>
-<script src="map.js?v=2a3b08a2"></script>
+<script src="cities.js?v=bb0f35dc"></script>
+<script src="map.js?v=8b666d21"></script>
 <script src="petal_shapes.js?v=3ef3f12f"></script>
 <script src="petals.js?v=7aae8dc8"></script>
 </body>

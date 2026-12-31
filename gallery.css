@@ -132,17 +132,19 @@ ol li { margin: 5px 0; }
 #mail button:hover { background: linear-gradient(180deg, #fbeaef, #efc8d3); }
 .panel-b .ways { margin: 14px 0 4px; }
 
-/* the star map: the whole map always stays in view, a round glass shows one piece of it larger (map.js) */
-#sky { --x: 50; --y: 50; --lift: 0px; --glass: 208px; --zoom: 4; position: relative; container-type: inline-size; margin: 4px 0 12px; touch-action: pan-y; cursor: none; user-select: none; -webkit-user-select: none; }
-#sky.waiting { cursor: crosshair; }
-#sky > img { display: block; width: 100%; height: auto; }
-#sky .stars { position: absolute; inset: 0; }
+/* the star maps, one at a time: the whole map always stays in view, a round glass shows one piece of it larger (map.js) */
+.sky { --x: 50; --y: 50; --lift: 0px; --glass: 208px; --zoom: 4; --tall: 0.77778; position: relative; container-type: inline-size; margin: 4px 0 12px; touch-action: pan-y; cursor: none; user-select: none; -webkit-user-select: none; }
+#sky-asia { --zoom: 5; --tall: 0.77426; }
+.sky[hidden] { display: none; }
+.sky.waiting { cursor: crosshair; }
+.sky > img { display: block; width: 100%; height: auto; }
+.sky .stars { position: absolute; inset: 0; }
 .star { position: absolute; width: 0; height: 0; }
 .star svg { position: absolute; width: 17px; height: 17px; left: -8.5px; top: -8.5px; overflow: visible; filter: drop-shadow(0 0 3px #ffe9a0); }
 .star path { fill: #ffd34d; stroke: #85485f; stroke-width: 1.6px; stroke-linejoin: round; paint-order: stroke; }
 .glass { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1% + var(--lift)); width: var(--glass); height: var(--glass); margin: calc(var(--glass) / -2) 0 0 calc(var(--glass) / -2);
   border-radius: 50%; overflow: hidden; pointer-events: none; background: #fbf6eb; box-shadow: 0 0 0 1px #c98fa2, 0 0 0 6px #f8e1e7, 0 0 0 7px #c98fa2, 0 8px 18px 6px rgba(90, 60, 75, 0.25); }
-.glass .inner { position: absolute; width: calc(var(--zoom) * 100cqw); aspect-ratio: 3735 / 2905; left: calc(var(--glass) / 2 - var(--x) * var(--zoom) * 1cqw); top: calc(var(--glass) / 2 - var(--y) * var(--zoom) * 1cqw * 2905 / 3735); }
+.glass .inner { position: absolute; width: calc(var(--zoom) * 100cqw); aspect-ratio: 1 / var(--tall); left: calc(var(--glass) / 2 - var(--x) * var(--zoom) * 1cqw); top: calc(var(--glass) / 2 - var(--y) * var(--zoom) * 1cqw * var(--tall)); }
 .glass .inner img { position: absolute; display: block; }
 .glass .star svg { width: 24px; height: 24px; left: -12px; top: -12px; }
 .glass .star b { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); white-space: nowrap; font: italic bold 15px/1.25 Georgia, "Times New Roman", serif; color: #7a4257;
@@ -156,7 +158,9 @@ ol li { margin: 5px 0; }
 #star input { flex: 0 1 220px; min-width: 0; box-sizing: border-box; padding: 5px 8px; color: #3f4847; font: 15px/1.4 Verdana, Tahoma, sans-serif; background: rgba(255, 255, 255, 0.8); border: 2px inset #cfdfdc; }
 #star button { font: bold 14px Tahoma, sans-serif; color: #5b4550; cursor: pointer; background: linear-gradient(180deg, #fdf4f6, #f5d8e0); border: 1px solid #e2b0bf; padding: 5px 12px; }
 #star button:hover { background: linear-gradient(180deg, #fbeaef, #efc8d3); }
-#star-list button { font: inherit; color: #a0586f; text-decoration: underline; background: none; border: 0; padding: 0; margin: 0 10px 0 0; cursor: pointer; }
+.panel-b .other { margin: 0 0 8px; }
+.other button { text-align: left; }
+.other button, #star-list button { font: inherit; color: #a0586f; text-decoration: underline; background: none; border: 0; padding: 0; margin: 0 10px 0 0; cursor: pointer; }
 
 /* footer badges, 88 x 31 like the old ones */
 #foot { text-align: center; padding: 12px 12px 18px; border-top: 1px solid #c6d9d6; background: rgba(255, 255, 255, 0.5); }
@@ -213,6 +217,7 @@ ol li { margin: 5px 0; }
   .tag { font-size: 15px; }
   #body { padding: 9px; gap: 11px; }
   .panel-b { padding: 10px 11px; }
-  #sky { --glass: 150px; --zoom: 6; }
+  .sky { --glass: 150px; --zoom: 6; }
+  #sky-asia { --zoom: 8; }
   .star svg { width: 13px; height: 13px; left: -6.5px; top: -6.5px; }
 }
