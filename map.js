@@ -20,10 +20,10 @@
       const t = new Image(); t.alt = ''; t.draggable = false; t.style.cssText = `left:${i * 100 / NX}%;top:${j * 100 / NY}%;width:${100 / NX + 0.02}%;height:${100 / NY + 0.02}%`;
       t.name = `t${j}${i}`; tiles.push({ t, i, j }); inner.append(t);
     }
-    let at = null, near = false;
-    function look(x, y, lift = 0) {                                           // x, y: percent of the picture
+    let at = null, near = false, side = 1;
+    function look(x, y, push = 0) {                                           // x, y: percent of the picture; the glass itself never leaves the map (gallery.css)
       x = Math.min(100, Math.max(0, x)); y = Math.min(100, Math.max(0, y)); at = [x, y];
-      box.style.setProperty('--x', x); box.style.setProperty('--y', y); box.style.setProperty('--lift', lift + 'px');
+      box.style.setProperty('--x', x); box.style.setProperty('--y', y); box.style.setProperty('--push', push + 'px');
       if (!near || !box.offsetWidth) return;
       const w = 110 * glass.offsetWidth / (box.offsetWidth * getComputedStyle(box).getPropertyValue('--zoom')), h = w * box.offsetWidth / box.offsetHeight;
       for (const { t, i, j } of tiles) if (!t.src && x + w > i * 100 / NX && x - w < (i + 1) * 100 / NX && y + h > j * 100 / NY && y - h < (j + 1) * 100 / NY) t.src = `img/${folder}/${t.name}.webp`;
@@ -35,7 +35,9 @@
     }
     new IntersectionObserver((e, me) => { if (e[0].isIntersecting) { near = true; me.disconnect(); if (at) look(...at); } }, { rootMargin: '300px' }).observe(box);
     const spot = (e) => { const r = box.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 100, (e.clientY - r.top) / r.height * 100]; };
-    const follow = (e) => { const touch = e.pointerType === 'touch', [x, y] = spot(e); look(x, y, touch ? (y > 32 ? -1 : 1) * 0.68 * glass.offsetHeight : 0); };
+    const follow = (e) => {                                                   // beside a finger, on the side with more room; under a mouse
+      const [x, y] = spot(e); side = x > 53 ? -1 : x < 47 ? 1 : side; look(x, y, e.pointerType === 'touch' ? side * 0.68 * glass.offsetWidth : 0);
+    };
     box.addEventListener('pointermove', follow); box.addEventListener('pointerdown', follow);
     const settle = (e) => { if (e.pointerType === 'touch' && at) look(...at); };                  // a finger is gone: the glass lies down on that place
     box.addEventListener('pointerup', settle); box.addEventListener('pointercancel', settle);

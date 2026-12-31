@@ -133,7 +133,7 @@ ol li { margin: 5px 0; }
 .panel-b .ways { margin: 14px 0 4px; }
 
 /* the star maps, one at a time: the whole map always stays in view, a round glass shows one piece of it larger (map.js) */
-.sky { --x: 50; --y: 50; --lift: 0px; --glass: 208px; --zoom: 4; --tall: 0.77778; position: relative; container-type: inline-size; margin: 4px 0 12px; touch-action: pan-y; cursor: none; user-select: none; -webkit-user-select: none; }
+.sky { --x: 50; --y: 50; --push: 0px; --edge: calc(var(--glass) / 2 + 7px); --view: calc(var(--glass) / 2 / var(--zoom)); --glass: 208px; --zoom: 4; --tall: 0.77778; position: relative; container-type: inline-size; margin: 4px 0 12px; touch-action: pan-y; cursor: none; user-select: none; -webkit-user-select: none; }
 #sky-asia { --zoom: 5; --tall: 0.77426; }
 .sky[hidden] { display: none; }
 .sky.waiting { cursor: crosshair; }
@@ -142,9 +142,10 @@ ol li { margin: 5px 0; }
 .star { position: absolute; width: 0; height: 0; }
 .star svg { position: absolute; width: 17px; height: 17px; left: -8.5px; top: -8.5px; overflow: visible; filter: drop-shadow(0 0 3px #ffe9a0); }
 .star path { fill: #ffd34d; stroke: #85485f; stroke-width: 1.6px; stroke-linejoin: round; paint-order: stroke; }
-.glass { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1% + var(--lift)); width: var(--glass); height: var(--glass); margin: calc(var(--glass) / -2) 0 0 calc(var(--glass) / -2);
+.glass { position: absolute; left: clamp(var(--edge), calc(var(--x) * 1% + var(--push)), calc(100% - var(--edge))); top: clamp(var(--edge), calc(var(--y) * 1%), calc(100% - var(--edge))); width: var(--glass); height: var(--glass); margin: calc(var(--glass) / -2) 0 0 calc(var(--glass) / -2);
   border-radius: 50%; overflow: hidden; pointer-events: none; background: #fbf6eb; box-shadow: 0 0 0 1px #c98fa2, 0 0 0 6px #f8e1e7, 0 0 0 7px #c98fa2, 0 8px 18px 6px rgba(90, 60, 75, 0.25); }
-.glass .inner { position: absolute; width: calc(var(--zoom) * 100cqw); aspect-ratio: 1 / var(--tall); left: calc(var(--glass) / 2 - var(--x) * var(--zoom) * 1cqw); top: calc(var(--glass) / 2 - var(--y) * var(--zoom) * 1cqw * var(--tall)); }
+.glass .inner { position: absolute; width: calc(var(--zoom) * 100cqw); aspect-ratio: 1 / var(--tall);
+  left: calc(var(--glass) / 2 - var(--zoom) * clamp(var(--view), var(--x) * 1cqw, 100cqw - var(--view))); top: calc(var(--glass) / 2 - var(--zoom) * clamp(var(--view), var(--y) * 1cqw * var(--tall), 100cqw * var(--tall) - var(--view))); }
 .glass .inner img { position: absolute; display: block; }
 .glass .star svg { width: 24px; height: 24px; left: -12px; top: -12px; }
 .glass .star b { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); white-space: nowrap; font: italic bold 15px/1.25 Georgia, "Times New Roman", serif; color: #7a4257;
