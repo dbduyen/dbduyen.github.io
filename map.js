@@ -51,7 +51,7 @@
     return { box, look, star, spot, again: () => at && look(...at) };
   }
   const MAPS = {
-    asia: { ...chart($('#sky-asia'), 'asia', 6, 5), says: 'this is how asia was drawn in 1626.', other: "in case you're not in asia: the celestial map >>" },
+    asia: { ...chart($('#sky-asia'), 'asia', 6, 5), says: 'this is how asia was drawn in 1626.', other: "in case you're not in asia: nova totius terrarum orbis tabula, the world in\u00a01660\u00a0>>" },
     world: { ...chart($('#sky-world'), 'map', 5, 4), says: 'this is how the world was drawn in 1660, with the sky around it.', other: '<< back to asia' },
   };
   let now = 'asia';
