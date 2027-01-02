@@ -19,11 +19,11 @@ const REACH = [0.44, 0.35];               // how near the middle of a food must 
 const EAT = 0.34;                         // seconds to disappear in the mouth
 const POINTS = 100;
 const LOSE = 100;                         // what a red mushroom takes
-const BAD = 4;                            // so many red mushrooms for every 18 good foods
+const BAD = 5;                            // so many red mushrooms for every 22 good foods
 const AWAY = 10;                          // nobody there for so many seconds: the score starts again
 const KEEP = 0.4;                         // seconds the last face still counts after MediaPipe loses it
 const COPIES = 10;                        // so many of one food at the same time
-const ROW = [-313, 68, 50];               // the places on the shelf (shop.webp): height, from one to the next, size of a food
+const ROW = [-313, 56, 42];               // the places on the shelf (shop.webp): height, from one to the next, size of a food
 const INNER_LIPS = [78, 191, 80, 81, 82, 13, 312, 311, 310, 415, 308, 324, 318, 402, 317, 14, 87, 178, 88, 95];
 const MOUTHS = 3;                         // people at once
 const SIGNS = 96, WIDE = 0.34;            // numbers on the screen, and from one sign to the next, in heights
@@ -46,7 +46,8 @@ const page = new Page({
   ],
   track: { hands: false, face: true },
   credits: 'Food, all of it CC0: "Tiny Treats: Baked Goods" by Isa Lousberg (https://opengameart.org/content/tiny-treats-baked-goods-set), "Food Kit" by Kenney (https://kenney.nl/assets/food-kit), '
-    + '"Dango" by Quaternius (https://poly.pizza/m/c4iK3MOB3A) and "Mushroom" by hat_my_guy (https://poly.pizza/m/ApDabEFWcs), the last one in a brighter red and with a shorter stem. '
+    + '"Dango" (https://poly.pizza/m/c4iK3MOB3A), "Chukaman Steamer" (https://poly.pizza/m/40XM5hLr4Y), "Gyoza" (https://poly.pizza/m/vzyXB3ztpQ), "Ramen" (https://poly.pizza/m/DTOzkHhvDK) and "Udon" (https://poly.pizza/m/8eOp8bismL) by Quaternius, the last four in lighter colours, '
+    + 'and "Mushroom" by hat_my_guy (https://poly.pizza/m/ApDabEFWcs), in a brighter red and with a shorter stem. '
     + 'Sound of the lips: "Single Water Bubbles" by Kinoton (https://freesound.org/s/395556/), CC0.',
 });
 
@@ -213,7 +214,7 @@ page.run(async pg => {
       const good = p.n > 0, grow = 1.25 * smooth(0, 0.12, p.t) - 0.25 * smooth(0.12, 0.22, p.t);
       text(good ? `+${p.n}h` : String(p.n), p.x, p.y + (!p.side ? 50 : good ? 110 : -60) * (1 - Math.exp(-3 * p.t)), (p.side ? 165 : 120) * grow, 1 - smooth(0.75, 1.1, p.t), 0.5, good ? 0 : 12);
     }
-    for (const k of GOOD) if (S.row[k].count > 1) { const [x, y] = place(k); text('x' + S.row[k].count, x + 17, y - 19, 52, 1, 0.5); }
+    for (const k of GOOD) if (S.row[k].count > 1) { const [x, y] = place(k); text('x' + S.row[k].count, x + 14, y - 16, 44, 1, 0.5); }
     for (const d of Object.values(D)) upload(d.tex, d.a);
     return [copies, n];
   };
